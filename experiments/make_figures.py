@@ -57,7 +57,7 @@ mpl.rcParams.update({
     "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2, "axes.grid": True,
     "grid.color": GRID, "grid.linewidth": 0.5, "axes.spines.top": False, "axes.spines.right": False,
     "lines.linewidth": 1.4, "lines.markersize": 3.5, "legend.frameon": False, "axes.titleweight": "normal",
-    "axes.titlelocation": "center", "axes.titlepad": 3.5, "axes.titlecolor": INK, "pdf.fonttype": 42, "savefig.dpi": 300,
+    "axes.titlelocation": "left", "axes.titlepad": 3.5, "axes.titlecolor": INK, "pdf.fonttype": 42, "savefig.dpi": 300,
     "xtick.major.size": 2.5, "ytick.major.size": 2.5, "xtick.minor.size": 1.5, "ytick.minor.size": 1.5,
     "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6, "axes.labelpad": 2,
 })
@@ -338,7 +338,7 @@ def fig_concept():
           Line2D([], [], color=BLUE, lw=4, solid_capstyle="butt"),
           Line2D([], [], color=ORANGE, lw=1.3)]
     fig.legend(hs, ["control cell died", "survived", "treated cell: 1×", "9× mass", "mass moved", "viability ρ"],
-               loc="lower left", bbox_to_anchor=(lx, 0.0), ncol=6, fontsize=SMALL, handletextpad=0.2,
+               loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=6, fontsize=SMALL, handletextpad=0.2,
                columnspacing=1.1, borderaxespad=0, handlelength=1.2)
     save(fig, "fig_concept")
 
@@ -361,40 +361,44 @@ def draw_landscape(ax):
     lim = (-0.45, 2.05)
     U, V = np.meshgrid(np.linspace(*lim, 600), np.linspace(-lim[1], -lim[0], 600))
     G = np.log10(np.maximum(gap(U, V), 1e-6))
-    lev = np.linspace(-3.0, 3.4, 30)
-    cm = mpl.colors.LinearSegmentedColormap.from_list("land", ["#fbfdff", "#e3eefb", "#c4daf5", "#9cc0ee", "#6f9fe0"])
-    ax.contourf(U, V, G, levels=lev, cmap=cm, extend="both")
-    ax.contour(U, V, G, levels=lev[::2], colors="white", linewidths=0.45, alpha=0.9)
+    # two-tone height map: the steep entropic wall (u+v > 0) warm, the gentle marginal side cool, valley floor white
+    lev = np.linspace(-3.0, 3.0, 25)
+    Graw = np.log10(np.maximum(gap(U, V), 1e-6))
+    steep = (U + V)[..., None] > 0
+    tt = np.where(steep, np.clip((Graw[..., None] + 3) / 16, 0, 1) ** 0.75,      # the wall keeps rising
+                  np.clip((Graw[..., None] + 3) / 6.5, 0, 1) ** 0.9)
+    warm, cool = np.array(mpl.colors.to_rgb("#f06a4f")), np.array(mpl.colors.to_rgb("#7b6cf0"))
+    tone = np.where(steep, warm, cool)
+    img = 1 - tt * 0.78 * (1 - tone)
+    ax.imshow(img, extent=(lim[0], lim[1], -lim[1], -lim[0]), origin="lower", interpolation="bilinear", zorder=0, aspect="auto")
+    ax.contour(U, V, G, levels=lev[::2], colors="white", linewidths=0.5, alpha=0.85, zorder=1)
     t = np.linspace(*lim, 2)
     ax.plot(t, -t, color=INK2, lw=0.6, ls=(0, (3, 2)), zorder=2)
-    ax.text(1.05, -1.0, "translation valley", fontsize=6.4, color=INK2, rotation=-45, rotation_mode="anchor",
-            ha="center", va="bottom", transform_rotates_text=True)
     # curvature glyphs: steep across the valley, flat along it
     ax.annotate("", (1.3, -0.88), (0.95, -1.23), arrowprops=dict(arrowstyle="<->", color=INK, lw=0.8))
     ax.text(1.32, -0.86, "steep\n$\\propto 1/\\varepsilon$", fontsize=6.6, color=INK, ha="left", va="bottom", linespacing=1.0,
             fontweight="bold")
     ax.annotate("", (0.45, -0.02), (0.9, -0.47), arrowprops=dict(arrowstyle="<->", color=INK, lw=0.8))
-    ax.text(0.74, -0.12, "flat $\\propto 1/\\tau$", fontsize=6.6, color=INK, ha="left", va="bottom", fontweight="bold")
+    ax.text(0.74, -0.12, "flat valley $\\propto 1/\\tau$", fontsize=6.6, color=INK, ha="left", va="bottom", fontweight="bold")
     # Sinkhorn: alternating exact block steps
-    ax.plot(path[:, 0], path[:, 1], color="white", lw=2.2, solid_joinstyle="miter", zorder=3)
-    ax.plot(path[:, 0], path[:, 1], color=BLUE, lw=1.0, solid_joinstyle="miter", zorder=4)
-    ax.plot(*path[2::2].T, ls="none", marker="o", ms=2.0, color=BLUE, mec="white", mew=0.3, zorder=5)
+    halo = [mpl.patheffects.withStroke(linewidth=3.4, foreground="white")]
+    ax.plot(path[:, 0], path[:, 1], color="#1d4f9c", lw=1.2, solid_joinstyle="miter", zorder=4, path_effects=halo)
+    ax.plot(*path[2::2].T, ls="none", marker="o", ms=2.3, color="#1d4f9c", mec="white", mew=0.4, zorder=5)
     # TI: one exact step along the valley
-    ax.plot([u0, u0], [v0, -u0], color=AQUA, lw=1.8, zorder=5)
+    ax.plot([u0, u0], [v0, -u0], color="#0b9e6f", lw=2.2, zorder=5, path_effects=halo, solid_capstyle="round")
     ax.annotate("", (0.0, 0.0), (u0, -u0), zorder=6,
-                arrowprops=dict(arrowstyle="-|>", color=AQUA, lw=1.8, mutation_scale=9, shrinkA=0, shrinkB=5,
-                                connectionstyle="arc3,rad=-0.42"))
+                arrowprops=dict(arrowstyle="-|>", color="#0b9e6f", lw=2.2, mutation_scale=10, shrinkA=0, shrinkB=5,
+                                connectionstyle="arc3,rad=-0.42", path_effects=halo))
     ax.plot(0, 0, marker="*", ms=11, color="white", mec=INK, mew=0.6, zorder=7)
     ax.plot(u0, v0, marker="o", ms=4.5, color="white", mec=INK, mew=0.7, zorder=7)
     ax.text(u0, v0 + 0.09, "start", fontsize=6.4, color=INK, ha="center", va="bottom")
     ax.text(-0.08, 0.1, "optimum", fontsize=6.4, color=INK, ha="right", va="bottom")
     k_end = path[-1]
-    ax.text(0.95, 0.22, f"UOT Sinkhorn:\n{n_sw} sweeps, still far", fontsize=6.6, color="#0d366b",
+    ax.text(0.95, 0.22, f"UOT Sinkhorn:\n{n_sw} sweeps, still far", fontsize=6.8, color="#1d4f9c",
             fontweight="bold", ha="left", va="center", linespacing=1.0)
-    ax.text(0.2, -1.62, "TI-Sinkhorn\n1 step", fontsize=6.6, color=AQUA, ha="left", va="center",
+    ax.text(0.2, -1.62, "TI-Sinkhorn\n1 step", fontsize=6.8, color="#0b9e6f", ha="left", va="center",
             fontweight="bold", linespacing=1.0)
-    ax.set_xlim(*lim); ax.set_ylim(-lim[1], -lim[0])
-    ax.set_aspect("equal", adjustable="box")
+    ax.set_xlim(*lim); ax.set_ylim(-lim[1], -lim[0])   # the axes box is laid out square by the caller
     ax.grid(False)
     ax.set_xticks([0, 1, 2]); ax.set_yticks([-2, -1, 0])
     ax.set_xlabel("shift $u$ of the potential $f$ (control)")
@@ -459,22 +463,22 @@ def fig_methods():
          (1, 4, "SNS", "Sinkhorn-Newton-Sparse"),
          (2, 1, "Sinkhorn", "U:Sinkhorn"), (2, 1, "TI-Sinkhorn", "U:TI-Sinkhorn"),
          (2, 3, "AA, no TI", "U:AA-Sinkhorn"), (2, 3, "AA-TI (ours)", "U:AA-TI-Sinkhorn")]
-    fig, ax = plt.subplots(figsize=(W, 2.05))
+    fig, ax = plt.subplots(figsize=(W, 1.72))
     plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
     bare(ax)
-    X0, DX, RH = 2.05, 1.78, 0.98
-    ax.set_xlim(0, X0 + DX * 5); ax.set_ylim(-0.4, 3 * RH + 0.42)
+    X0, DX, RH = 2.05, 1.78, 0.8
+    ax.set_xlim(0, X0 + DX * 5); ax.set_ylim(-0.36, 3 * RH + 0.36)
     yc = lambda r: (2 - r) * RH + RH / 2
-    cm = mpl.colors.LinearSegmentedColormap.from_list("spd", ["#f6dcd9", "#fbf3f1", "#ffffff", "#d8e6f8", "#8db6ec",
-                                                             "#2a78d6"])
+    cm = mpl.colors.LinearSegmentedColormap.from_list("spd", ["#f39a8c", "#fbd9d2", "#ffffff", "#c6dbfa", "#6fa3ef",
+                                                             "#1f62d0"])
     norm = mpl.colors.TwoSlopeNorm(vcenter=0, vmin=-2.5, vmax=1.5)
     for r, (name, form) in enumerate(rows):
         ax.add_patch(mpl.patches.Rectangle((0, yc(r) - RH / 2 + 0.03), X0 + DX * 5, RH - 0.06,
                                            fc="#f7f6f3" if r % 2 == 0 else "white", ec="none", zorder=0))
-        ax.text(0.08, yc(r) + 0.12, name, fontsize=7.6, color=INK, fontweight="bold", va="center")
-        ax.text(0.08, yc(r) - 0.19, form, fontsize=7.2, color=INK2, va="center")
+        ax.text(0.08, yc(r) + 0.11, name, fontsize=7.6, color=INK, fontweight="bold", va="center")
+        ax.text(0.08, yc(r) - 0.17, form, fontsize=7.2, color=INK2, va="center")
     for r in (0, 1):   # each class relaxes the one above it
-        ax.annotate("", (0.55, yc(r + 1) + 0.33), (0.55, yc(r) - 0.3),
+        ax.annotate("", (0.55, yc(r + 1) + 0.27), (0.55, yc(r) - 0.27),
                     arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=0.7, mutation_scale=5))
     for j, (kind, lab) in enumerate(cols):
         x = X0 + DX * (j + 0.5)
@@ -483,18 +487,19 @@ def fig_methods():
     cells = {}
     for r, j, lab, key in S:
         cells.setdefault((r, j), []).append((lab, key))
-    bw, bh = 1.72, 0.27
+    bw, bh = 1.72, 0.25
     for (r, j), items in cells.items():
         n = len(items)
         for k, (lab, key) in enumerate(items):
             x = X0 + DX * (j + 0.5)
-            y = yc(r) + (n - 1) * 0.155 - k * 0.31
+            y = yc(r) + (n - 1) * 0.135 - k * 0.27
             v = sp.get(key)
             ours = "ours" in lab
             fc = "#e9e8e4" if v is None else cm(norm(np.log10(v)))
             ax.add_patch(mpl.patches.FancyBboxPatch((x - bw / 2, y - bh / 2), bw, bh,
                                                     boxstyle="round,pad=0,rounding_size=0.06", fc=fc,
-                                                    ec=RED if ours else "#c9c7c1", lw=1.2 if ours else 0.4, zorder=2,
+                                                    ec=RED if ours else tuple(0.72 * np.array(mpl.colors.to_rgb(fc))),
+                                                    lw=1.4 if ours else 0.6, zorder=2,
                                                     hatch="////" if v is None else None))
             dark = v is not None and np.log10(v) > 1.0
             ax.text(x - bw / 2 + 0.07, y, lab, fontsize=7.0, va="center", ha="left", zorder=3,
@@ -503,12 +508,12 @@ def fig_methods():
             ax.text(x + bw / 2 - 0.07, y, sv, fontsize=7.0, va="center", ha="right", zorder=3,
                     color="white" if dark else INK2, fontweight="bold")
     # speed scale
-    cax = fig.add_axes([0.66, 0.035, 0.25, 0.035])
+    cax = fig.add_axes([0.53, 0.035, 0.22, 0.035])
     cb = fig.colorbar(mpl.cm.ScalarMappable(norm, cm), cax=cax, orientation="horizontal")
     cb.set_ticks([-2, -1, 0, 1], labels=["÷100", "÷10", "1×", "10×"])
     cb.ax.tick_params(labelsize=6.6, length=1.5, pad=1)
     cb.outline.set_visible(False)
-    fig.text(0.65, 0.052, "speed vs. Sinkhorn of the same class", fontsize=6.6, color=INK2, ha="right", va="center")
+    fig.text(0.52, 0.052, "speed vs. Sinkhorn of the same class", fontsize=6.6, color=INK2, ha="right", va="center")
     save(fig, "fig_methods")
 
 
@@ -638,12 +643,13 @@ def fig_balanced():
 # ── Fig. 4: unbalanced OT ───────────────────────────────────────────────────────────────────
 def fig_uot():
     sw = pd.DataFrame(load("e6_sweep.json"))
-    fig = plt.figure(figsize=(W, 3.05))
-    big = fig.add_gridspec(1, 2, width_ratios=[1.0, 1.12], wspace=0.17, left=0.065, right=0.99, top=0.88, bottom=0.11)
-    ax = fig.add_subplot(big[0])
+    H, top, bot = 3.0, 0.89, 0.12
+    side = (top - bot) * H / W                      # width of a square panel as long as the right block is tall
+    fig = plt.figure(figsize=(W, H))
+    ax = fig.add_axes([0.07, bot, side, top - bot])
     draw_landscape(ax)
     panel(ax, "a", "Why UOT Sinkhorn is slow: the dual")
-    small = big[1].subgridspec(2, 2, wspace=0.62, hspace=0.72)
+    small = fig.add_gridspec(2, 2, left=0.07 + side + 0.115, right=0.99, top=top, bottom=bot, wspace=0.62, hspace=0.72)
     axes = [fig.add_subplot(small[i, j]) for i in range(2) for j in range(2)]
     # (a) mechanism: where the error of each solver sits
     tr = load("e9_visuals.json")["traces"]
@@ -659,7 +665,7 @@ def fig_uot():
     ax.plot(np.arange(1, len(AA) + 1), AA.max(1), color=RED, lw=1.8, marker="*", ms=4, markevery=4, mec="white", mew=0.3)
     ax.set_yscale("log"); ax.set_ylim(1e-15, 50); ax.set_xlim(0, 150)
     ax.set_yticks([1, 1e-4, 1e-8, 1e-12])
-    ax.text(145, 3.0, "translation", color=BLUE, fontsize=SMALL, ha="right", va="bottom")
+    ax.text(145, 6.0, "translation", color=BLUE, fontsize=SMALL, ha="right", va="bottom")
     ax.text(50, 1e-6, "shape", color=BLUE, fontsize=SMALL, ha="left")
     ax.text(60, 1e-11, "TI", color=AQUA, fontsize=SMALL, ha="left", va="center", fontweight="bold")
     ax.text(30, 1e-14, "AA-TI", color=RED, fontsize=SMALL, ha="left", va="center", fontweight="bold")
@@ -695,7 +701,7 @@ def fig_uot():
     # (c) Prop. 2
     ax = axes[2]
     d = sw[(sw.solver == "Sinkhorn") & sw.converged]
-    for mode, mk, col, lab in (("symmetric", "o", BLUE, "symmetric ($λ^2$)"), ("semi", "^", RED, "VC-UOT ($λ$)")):
+    for mode, mk, col, lab in (("symmetric", "o", BLUE, "symm. $λ^2$"), ("semi", "^", RED, "VC $λ$")):
         q = d[d["mode"] == mode]
         ax.scatter(q.pred_iters, q.iters, marker=mk, s=7, color=col, alpha=0.75, lw=0.3, edgecolor="white", label=lab)
     lim = [10, 5e4]
@@ -853,9 +859,9 @@ def fig_atlas():
 
 
 # ── Fig. 6: cases — what the survival scores reveal ──────────────────────────────────────────
-MODULES = [("mitosis", ["TOP2A", "MKI67", "CENPF", "ASPM", "TPX2", "SMC4"]),
-           ("ribosome\nbiogenesis", ["RPS6", "RPL12", "PTMA", "NOP58", "HSPD1", "WDR43"]),
-           ("EGFR /\nadhesion", ["EGFR", "ITGA2", "EFNA5", "PDE4D", "PHLDB2", "IGFBP3"])]
+MODULES = [("mitosis", ["TOP2A", "MKI67", "CENPF", "ASPM"]),
+           ("ribosome\nbiogenesis", ["RPS6", "RPL12", "NOP58", "HSPD1"]),
+           ("EGFR /\nadhesion", ["EGFR", "ITGA2", "EFNA5", "PHLDB2"])]
 GENE_DRUGS = [("palbociclib", "CDK4/6i"), ("Rapamycin", "mTORi"), ("Trametinib", "MEKi"), ("Aspirin", "NSAID"),
               ("Panobinostat", "HDACi"), ("Homoharringtonine", "transl. i."), ("Dinaciclib", "CDK9i")]
 SHORT = {"palbociclib": "Palbo", "Rapamycin": "Rapa", "Trametinib": "Trame", "Aspirin": "Aspirin",
@@ -925,7 +931,7 @@ def fig_cases():
                           arrowsize=0.5, zorder=3, broken_streamlines=True)
             ax.set_xlim(*xl); ax.set_ylim(*yl)
             if r == 0:
-                ax.set_title(f"{rec['dose']:g} µM", fontsize=6.6, pad=2)
+                ax.set_title(f"{rec['dose']:g} µM", fontsize=6.6, pad=2, loc="center")
             if c == 0:
                 ax.text(-0.04, 0.5, clean_drug(name), transform=ax.transAxes, rotation=90, ha="right", va="center",
                         fontsize=6.6, color=cls_col, fontweight="bold")
@@ -935,10 +941,10 @@ def fig_cases():
     fig.patches.append(mpl.patches.Polygon([[gpos[0].x0 + 0.01, yw], [gpos[1].x1 - 0.01, yw - 0.008],
                                             [gpos[1].x1 - 0.01, yw + 0.008]], closed=True, fc="#cfcdc7", ec="none",
                                            transform=fig.transFigure))
-    fig.text((gpos[0].x0 + gpos[1].x1) / 2, yw + 0.016, "(b) Survival and transport of survivors as the dose rises",
-             ha="center", va="bottom", fontsize=7.2, color=INK)
-    fig.text(a_ax.get_position().x0 + a_ax.get_position().width / 2, yw + 0.016, "(a) A549 control cells", ha="center",
-             va="bottom", fontsize=7.2, color=INK)
+    fig.text(gpos[0].x0 - 0.02, yw + 0.016, "(b) Survival and transport of survivors as the dose rises",
+             ha="left", va="bottom", fontsize=7.2, color=INK)
+    fig.text(a_ax.get_position().x0, yw + 0.016, "(a) A549 control cells", ha="left", va="bottom", fontsize=7.2,
+             color=INK)
     cax = fig.add_axes([gpos[1].x1 + 0.008, grid[1, 2].get_position(fig).y0 + 0.02, 0.006, 0.17])
     cb = fig.colorbar(sc, cax=cax, extend="both")
     thin_cbar(cb, "survival $s_i/ρ$", [0.7, 1, 1.3])
@@ -963,8 +969,8 @@ def fig_cases():
     ax.set_ylabel("$r_s$(survival, cell cycle)")
     ax.annotate("", (0.042, -0.47), (0.042, -0.1), arrowprops=dict(arrowstyle="-|>", color=RED, lw=0.8))
     ax.annotate("", (0.042, 0.37), (0.042, 0.1), arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=0.8))
-    fig.text(ax.get_position().x0 + ax.get_position().width / 2, yw + 0.016, "(c) Sharpens with dose", ha="center",
-             va="bottom", fontsize=7.2, color=INK)
+    fig.text(ax.get_position().x0 - 0.07, yw + 0.016, "(c) Sharpens with dose", ha="left", va="bottom",
+             fontsize=7.2, color=INK)
     bot = outer[1].subgridspec(1, 3, width_ratios=[0.8, 1.0, 1.3], wspace=0.6)
     # (f) gene programmes of the cells each drug kills or spares: genes x drugs, one header row per programme
     bio = load("e9_bio.json")["genes"]
@@ -982,7 +988,7 @@ def fig_cases():
         ax.text(-0.5, y0[0] - 0.7, mname.replace("\n", " "), ha="left", va="bottom", fontsize=SMALL, color=INK,
                 fontweight="bold")
     ax.set_xlim(-0.5, M.shape[1] - 0.5); ax.set_ylim(ys[-1] + 0.6, ys[0] - 1.9)
-    ax.set_yticks(ys, genes, fontsize=5.5, fontstyle="italic")
+    ax.set_yticks(ys, genes, fontsize=6.0, fontstyle="italic")
     ax.xaxis.tick_top()
     ax.set_xticks(range(len(GENE_DRUGS)), [SHORT[d] for d, _ in GENE_DRUGS], rotation=90, fontsize=SMALL)
     ax.tick_params(length=0, pad=1.5)
@@ -993,8 +999,8 @@ def fig_cases():
                                        lw=0.6, ls=(0, (2, 1))))   # the inert control
     pos = ax.get_position()
     ax.set_position([pos.x0, pos.y0, pos.width, pos.height - 0.085])   # room for the drug names under the title
-    fig.text(pos.x0 + pos.width / 2, pos.y1 + 0.0105, "(d) Genes of killed vs. spared cells", ha="center",
-             va="baseline", fontsize=7.2, color=INK)
+    fig.text(0.0, pos.y1 + 0.0105, "(d) Genes of killed vs. spared cells", ha="left", va="baseline", fontsize=7.2,
+             color=INK)
     pos = ax.get_position()
     cax = fig.add_axes([pos.x0, pos.y0 - 0.035, pos.width, 0.013])
     cb = fig.colorbar(mpl.cm.ScalarMappable(gnorm, REL), cax=cax, orientation="horizontal", extend="both")
