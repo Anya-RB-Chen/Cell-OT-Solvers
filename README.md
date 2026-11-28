@@ -5,7 +5,7 @@
 
 [Interactive demo](https://anya-rb-chen.github.io/Cell-OT-Solvers/)
 
-<p align="center"><img src="figures/fig_teaser.png" width="92%"></p>
+<p align="center"><img src="figures/fig_concept.png" width="92%"></p>
 
 ## What is in here
 
@@ -62,6 +62,7 @@ python experiments/make_demo_assets.py
 | `e6_unbalanced.py` | UOT solver sweep, mass vs viability, cell-cycle analysis | `e6_sweep.json`, `e6_mass.json`, `e6_biology.json` |
 | `e7_atlas.py` | All Tahoe-100M conditions, batched; throughput | `e7_atlas.parquet`, `e7_throughput.json` |
 | `e8_showcase.py` | UMAP + survival data for Fig. 1 and the demo | `e8_showcase.json` |
+| `e9_visuals.py` | Concept, mechanism and case-study data (Figs. 1, 3a, 5) | `e9_visuals.json` |
 
 ## Using the solvers
 

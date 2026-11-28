@@ -100,73 +100,179 @@ def clean_drug(d):
     return d[:1].upper() + d[1:]
 
 
-# ── Fig. 1: teaser ─────────────────────────────────────────────────────────────────────────
-def fig_teaser():
-    sh = load("e8_showcase.json")
-    d = min(sh["drugs"], key=lambda r: r["rho"])
-    cx, ty = np.array(sh["control"]["xy"]), np.array(d["xy"])
-    s = np.array(d["survival"])
-    fig = plt.figure(figsize=(W, 2.15))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.12], wspace=0.42)
-    # (a) coupling
-    ax = fig.add_subplot(gs[0])
-    ax.scatter(cx[:, 0], cx[:, 1], s=3.5, color="#b9b8b2", lw=0, label="control (DMSO)")
-    ax.scatter(ty[:, 0], ty[:, 1], s=5, color=ORANGE, lw=0, label=f"{d['drug']}, 5 µM")
-    rng = np.random.default_rng(3)
-    far = np.argsort(-np.linalg.norm(cx - ty[np.array(d["match"])], axis=1))
-    for i in rng.choice(far[:250], 28, replace=False):
-        ax.annotate("", ty[d["match"][i]], cx[i], arrowprops=dict(arrowstyle="-|>", lw=0.6, color=BLUE, alpha=0.85,
-                                                                  mutation_scale=5, shrinkA=0, shrinkB=1.5,
-                                                                  connectionstyle="arc3,rad=0.25"))
+# ── Fig. 1: concept on real cells ───────────────────────────────────────────────────────────
+FATE = mpl.colors.LinearSegmentedColormap.from_list("fate", ["#e9e8e4", "#8a8985", INK])   # faded = died
+REL = mpl.colors.LinearSegmentedColormap.from_list("rel", [RED, "#f0efec", BLUE])          # depleted / enriched
+CLASSES = {   # drug class -> (Tahoe drug names, colour)
+    "PI3K / AKT / mTOR": (["Alpelisib", "BAY1125976", "Bimiralisib", "Capivasertib", "Everolimus", "Ipatasertib",
+                           "Rapamycin", "Sapanisertib", "Temsirolimus"], BLUE),
+    "MEK / RAS / RAF": (["Adagrasib", "Binimetinib", "Cobimetinib", "Dabrafenib", "Encorafenib", "RMC-6236",
+                         "Temuterkib", "Trametinib", "Vemurafenib"], BLUE),
+    "CDK4/6": (["Abemaciclib", "Ribociclib", "palbociclib"], BLUE),
+    "inert (NSAIDs, …)": (["Allantoin", "Aspirin", "Celecoxib", "Citalopram (hydrobromide)", "Meloxicam", "Naproxen"], MUTED),
+    "proteasome": (["Bortezomib", "Ixazomib"], ORANGE),
+    "HDAC": (["Belinostat", "Panobinostat", "Tucidinostat"], ORANGE),
+    "translation": (["Harringtonine", "Homoharringtonine"], ORANGE),
+    "cardiac glycoside": (["Digitoxin", "Ouabain (Octahydrate)"], ORANGE),
+}
+
+
+def bare(ax):
     ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
     for sp in ax.spines.values():
         sp.set_visible(False)
-    ax.legend(loc="lower left", markerscale=2.2, fontsize=5.8, handletextpad=0.2, borderaxespad=0)
-    panel(ax, "a", "Where did cells move?")
-    # (b) survival
-    ax = fig.add_subplot(gs[1])
-    cmap = mpl.colors.LinearSegmentedColormap.from_list("surv", [RED, "#f0efec", BLUE])
-    norm = mpl.colors.TwoSlopeNorm(vcenter=d["rho"], vmin=s.min(), vmax=max(s.max(), 2 * d["rho"] - s.min()))
-    order = np.argsort(np.abs(s - d["rho"]))
-    sc = ax.scatter(cx[order, 0], cx[order, 1], c=s[order], s=5, cmap=cmap, norm=norm, lw=0)
-    ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
-    for sp in ax.spines.values():
-        sp.set_visible(False)
-    cb = fig.colorbar(sc, ax=ax, orientation="horizontal", fraction=0.06, pad=0.02, aspect=28)
-    cb.ax.tick_params(labelsize=5.2, length=1.5)
+
+
+def fig_concept():
+    e9 = load("e9_visuals.json")
+    d = e9["drugs"]["Dinaciclib"]
+    cx, ty, rho = np.array(e9["control"]["xy"]), np.array(d["xy"]), d["rho"]
+    fig = plt.figure(figsize=(W, 2.1))
+    gs = fig.add_gridspec(1, 4, width_ratios=[1, 1, 1, 1.0], wspace=0.24)
+    lnorm = mpl.colors.LogNorm(vmin=0.03, vmax=1.0)
+    pick = np.random.default_rng(5).choice(len(cx), 24, replace=False)
+    lo, hi = d["sym_in_range"]
+    msgs = {"bal": ("every cell survives;\ntreated cells inflated "
+                    f"{d['bal_in'][0]:.0f}×", INK2, "normal"),
+            "sym": (f"moves {d['sym_mass']:.2f} ≠ ρ; treated\ncells inflated {lo:.1f}–{hi:.1f}×", INK2, "normal"),
+            "vc": (f"moves exactly ρ = {rho:.2f};\ntreated cells untouched", INK, "bold")}
+    for k, (key, L, title) in enumerate((("bal", "a", "Balanced OT"), ("sym", "b", "Symmetric UOT"),
+                                          ("vc", "c", "VC-UOT (ours)"))):
+        ax = fig.add_subplot(gs[k])
+        bare(ax)
+        sv, r, bxy = np.array(d[key + "_out"]), np.array(d[key + "_in"]), np.array(d[key + "_bary"])
+        ax.scatter(ty[:, 0], ty[:, 1], s=4.5 * np.clip(r, 0.3, 4), color=ORANGE, alpha=0.65, lw=0, zorder=1)
+        o = np.argsort(sv)
+        sc = ax.scatter(cx[o, 0], cx[o, 1], c=sv[o], cmap=FATE, norm=lnorm, s=4, lw=0, zorder=2)
+        for i in pick:
+            ax.annotate("", bxy[i], cx[i], zorder=3, arrowprops=dict(
+                arrowstyle="-|>", lw=0.6, color=BLUE, alpha=float(np.clip(sv[i], 0.12, 1)), mutation_scale=4.5,
+                shrinkA=0, shrinkB=1, connectionstyle="arc3,rad=0.2"))
+        panel(ax, L, title)
+        m, c, w = msgs[key]
+        note(ax, 0.5, -0.02, m, ha="center", va="top", size=5.6, color=c, fontweight=w)
+    # encodings: survival colour bar + treated-cell key, under panels a-c
+    cax = fig.add_axes([0.16, -0.07, 0.2, 0.025])
+    cb = fig.colorbar(sc, cax=cax, orientation="horizontal")
+    cb.set_ticks([0.03, 0.1, 0.3, 1], labels=["0.03", "0.1", "0.3", "1"])
+    cb.ax.tick_params(labelsize=5, length=1.5)
     cb.outline.set_visible(False)
-    cb.set_label(f"survival score $s_i$  (dies ← mean ρ = {d['rho']:.2f} → thrives)", fontsize=5.6, color=INK2)
-    panel(ax, "b", "Who dies?")
-    # (c) atlas response map
-    ax = fig.add_subplot(gs[2])
+    cb.set_label("control cell: survival $s_i$ (faded = died)", fontsize=5.4, color=INK2, labelpad=1.5)
+    hs = [Line2D([], [], ls="none", marker="o", ms=m, color=ORANGE, alpha=0.75) for m in (2.6, 4.2, 6)]
+    fig.legend(hs, ["1×", "2×", "4×"], loc="center left", bbox_to_anchor=(0.43, -0.055), ncol=3, fontsize=5.4,
+               handletextpad=0.1, columnspacing=0.6, title="treated cell: mass explained (should be 1×)",
+               title_fontsize=5.4, borderaxespad=0)
+    # (d) mass moved for a dying, an inert and a growing condition
+    ax = fig.add_subplot(gs[3])
+    cases = [("Dinaciclib", "dies"), ("Aspirin", "inert"), ("Trametinib", "grows")]
+    width = 0.27
+    for j, (name, tag) in enumerate(cases):
+        dd = e9["drugs"][name]
+        vals = [1.0, dd["sym_mass"], dd["vc_mass"]]
+        for k, (v, col) in enumerate(zip(vals, (MUTED, BLUE, RED))):
+            ax.bar(j + (k - 1) * width, v, width * 0.9, color=col, lw=0)
+        ax.plot([j - 1.6 * width, j + 1.6 * width], [dd["rho"]] * 2, color=INK, lw=1.0, ls=(0, (2, 1)))
+    ax.set_xticks(range(3), [f"{clean_drug(n)}\n{t}\nρ={e9['drugs'][n]['rho']:.2f}" for n, t in cases], fontsize=4.7)
+    ax.tick_params(axis="x", length=0, pad=2)
+    ax.grid(axis="x", visible=False)
+    ax.set_ylabel("transported mass")
+    ax.set_ylim(0, 2.75)
+    ax.set_yticks([0, 0.5, 1, 1.5, 2])
+    ax.yaxis.set_label_position("right"); ax.yaxis.tick_right()
+    ax.spines["right"].set_visible(True); ax.spines["left"].set_visible(False)
+    hs = [mpl.patches.Patch(color=MUTED, label="balanced"), mpl.patches.Patch(color=BLUE, label="symmetric"),
+          mpl.patches.Patch(color=RED, label="VC-UOT"), Line2D([], [], color=INK, lw=1, ls=(0, (2, 1)), label="measured ρ")]
+    ax.legend(handles=hs, loc="upper left", fontsize=5.2, handlelength=1.1, borderaxespad=0.0, ncol=2, columnspacing=0.6,
+              handletextpad=0.3)
+    panel(ax, "d", "Mass = viability?")
+    save(fig, "fig_concept")
+
+
+# ── Fig. 5: cases — what the survival scores reveal ──────────────────────────────────────────
+def fig_cases():
+    e9 = load("e9_visuals.json")
+    cx = np.array(e9["control"]["xy"])
+    cyc = np.array(e9["control"]["cycle"])
     at = pd.read_parquet(RES / "e7_atlas.parquet")
-    top = at[at.dose == at.dose.max()].copy()
-    top["eff"] = top.cost / top.groupby("line").cost.transform("median")
-    piv = top.pivot_table(index="drug", columns="line", values="eff")
+    fig = plt.figure(figsize=(W, 3.35))
+    outer = fig.add_gridspec(2, 1, height_ratios=[1, 1.25], hspace=0.38)
+    top = outer[0].subgridspec(1, 5, wspace=0.24)
+    # (a) cell-cycle state of the control cells
+    ax = fig.add_subplot(top[0])
+    bare(ax)
+    o = np.argsort(cyc)
+    ax.scatter(cx[o, 0], cx[o, 1], c=cyc[o], cmap=mpl.colors.LinearSegmentedColormap.from_list("c", SEQ[1:]), s=4, lw=0,
+               vmin=np.percentile(cyc, 5), vmax=np.percentile(cyc, 98))
+    panel(ax, "a", "Cell cycle")
+    note(ax, 0.5, -0.02, "A549 controls\ndark = S/G2M phase", ha="center", va="top", size=5.6)
+    cases = [("palbociclib", "CDK4/6"), ("Rapamycin", "mTOR"), ("Panobinostat", "HDAC"), ("Homoharringtonine", "translation")]
+    norm = mpl.colors.TwoSlopeNorm(vcenter=1.0, vmin=0.7, vmax=1.3)
+    for k, (name, cls) in enumerate(cases):
+        dd = e9["drugs"][name]
+        rel = np.array(dd["vc_out"]) / dd["rho"]
+        ax = fig.add_subplot(top[k + 1])
+        bare(ax)
+        o = np.argsort(np.abs(rel - 1))
+        sc = ax.scatter(cx[o, 0], cx[o, 1], c=rel[o], cmap=REL, norm=norm, s=4, lw=0)
+        panel(ax, "bcde"[k], {"Homoharringtonine": "HHT"}.get(name, clean_drug(name)))
+        note(ax, 0.5, -0.02, f"{cls} inhibitor\n$r_s$ = {dd['spearman_cycle']:+.2f}", ha="center", va="top",
+             size=5.6, color=BLUE if dd["spearman_cycle"] < 0 else ORANGE)
+    cax = fig.add_axes([0.92, 0.66, 0.008, 0.2])
+    cb = fig.colorbar(sc, cax=cax, extend="both")
+    cb.ax.tick_params(labelsize=5, length=1.5)
+    cb.outline.set_visible(False)
+    cb.set_label("survival $s_i/ρ$", fontsize=5.4, color=INK2)
+    bot = outer[1].subgridspec(1, 2, width_ratios=[1, 1.1], wspace=0.75)
+    # (f) consistency across 50 cell lines
+    ax = fig.add_subplot(bot[0])
+    t = at[at.dose == at.dose.max()]
+    base = t[~t.drug.isin(sum((v[0] for v in CLASSES.values()), []))].spearman_cycle.median()
+    names = list(CLASSES)
+    for k, name in enumerate(names):
+        drugs, col = CLASSES[name]
+        v = t[t.drug.isin(drugs)].spearman_cycle.dropna().to_numpy()
+        y = k + np.random.default_rng(k).uniform(-0.22, 0.22, len(v))
+        ax.scatter(v, y, s=1.5, color=col, alpha=0.35, lw=0)
+        q1, med, q3 = np.percentile(v, [25, 50, 75])
+        ax.plot([q1, q3], [k, k], color=col, lw=3.2, solid_capstyle="butt", alpha=0.9)
+        ax.plot(med, k, marker="|", ms=7, mew=1.6, color=INK)
+    ax.axvline(base, color=INK2, lw=0.7, ls="--")
+    ax.text(base, -0.95, "other drugs", fontsize=5.2, color=INK2, ha="center")
+    ax.set_yticks(range(len(names)), names, fontsize=5.6)
+    ax.set_ylim(len(names) - 0.4, -1.2)
+    ax.tick_params(axis="y", length=0)
+    ax.grid(axis="y", visible=False)
+    ax.set_xlim(-0.75, 0.75)
+    ax.set_xlabel("$r_s$ = Spearman(survival, cell-cycle score)\n← cycling cells depleted        cycling cells spared →", fontsize=5.8)
+    panel(ax, "f", f"Consistent across 50 cell lines")
+    # (g) atlas response map
+    ax = fig.add_subplot(bot[1])
+    top5 = t.copy()
+    top5["eff"] = top5.cost / top5.groupby("line").cost.transform("median")
+    piv = top5.pivot_table(index="drug", columns="line", values="eff")
     med = piv.median(1).sort_values(ascending=False)
-    rows = list(med.index[:14]) + list(med.index[-3:])
-    piv = piv.loc[rows, piv.loc[rows[:14]].mean().sort_values(ascending=False).index]
-    vals = piv.to_numpy().copy()
-    vals = np.insert(vals, 14, np.nan, axis=0)                      # visual gap between groups
+    rows = list(med.index[:12]) + list(med.index[-3:])
+    piv = piv.loc[rows, piv.loc[rows[:12]].mean().sort_values(ascending=False).index]
+    vals = np.insert(piv.to_numpy().copy(), 12, np.nan, axis=0)
     cm = mpl.colors.LinearSegmentedColormap.from_list("b", SEQ)
     cm.set_bad("white")
     im = ax.imshow(vals, aspect="auto", cmap=cm, vmin=0.9, vmax=1.8, interpolation="nearest")
-    labels = [clean_drug(r) for r in rows[:14]] + [""] + [clean_drug(r) for r in rows[14:]]
+    labels = [clean_drug(r) for r in rows[:12]] + [""] + [clean_drug(r) for r in rows[12:]]
     ax.set_yticks(range(len(labels)), labels, fontsize=5.0)
     ax.tick_params(axis="y", length=0, pad=1.5)
     ax.set_xticks([])
-    ax.set_xlabel(f"50 cell lines  ·  {len(at):,} OT problems, {load('e7_timing.json')['total_time'] / 60:.0f} GPU-min",
+    ax.set_xlabel(f"50 cell lines · {len(at):,} OT problems · {load('e7_timing.json')['total_time'] / 60:.0f} GPU-min",
                   fontsize=5.6)
     ax.grid(False)
     for sp in ax.spines.values():
         sp.set_visible(False)
-    ax.text(-0.5, 14, "inert controls ↓", fontsize=5.0, color=MUTED, va="center", ha="left")
-    cb = fig.colorbar(im, ax=ax, fraction=0.06, pad=0.03, aspect=18, extend="max")
-    cb.ax.tick_params(labelsize=5.2, length=1.5)
+    ax.text(-0.5, 12, "inert controls ↓", fontsize=5.0, color=MUTED, va="center", ha="left")
+    cb = fig.colorbar(im, ax=ax, fraction=0.05, pad=0.03, aspect=16, extend="max")
+    cb.ax.tick_params(labelsize=5, length=1.5)
     cb.outline.set_visible(False)
-    cb.set_label("OT effect (× line median)", fontsize=5.6, color=INK2)
-    panel(ax, "c", "Atlas response map")
-    save(fig, "fig_teaser")
+    cb.set_label("OT effect (× line median)", fontsize=5.4, color=INK2)
+    panel(ax, "g", "Strongest responses, 5 µM")
+    save(fig, "fig_cases")
 
 
 # ── Fig. 2: balanced benchmark (P1/P2) ───────────────────────────────────────────────────────
@@ -269,7 +375,28 @@ def fig_uot():
     mass = pd.DataFrame(load("e6_mass.json"))
     fig, axes = plt.subplots(1, 4, figsize=(W, 1.85), gridspec_kw={"width_ratios": [1, 1, 1, 1]})
     plt.subplots_adjust(wspace=0.55)
-    for ax, eps, L in zip(axes[:2], (0.05, 0.01), "ab"):
+    # (a) mechanism: where the error of each solver sits
+    tr = load("e9_visuals.json")["traces"]
+    ax = axes[0]
+    S, TI, AA = (np.array(tr[k]) for k in ("Sinkhorn", "TI-Sinkhorn", "AA-TI-Sinkhorn"))
+    k = np.arange(1, len(S) + 1)
+    ax.plot(k, S[:, 0] * 0 + S[0, 0] * tr["lam"] ** (k - 1), color=MUTED, lw=2.6, alpha=0.35, solid_capstyle="round")
+    ax.plot(k, S[:, 0], color=BLUE, lw=1.3)
+    upto = lambda v: v[: int(np.argmax(v < 1e-13)) + 1] if (v < 1e-13).any() else v   # stop at round-off level
+    sh, ti = upto(S[:, 1]), upto(TI[:, 0])
+    ax.plot(k[:len(sh)], sh, color=BLUE, lw=1.1, ls=(0, (2, 1.2)))
+    ax.plot(k[:len(ti)], ti, color=AQUA, lw=1.1)
+    ax.plot(np.arange(1, len(AA) + 1), AA.max(1), color=RED, lw=1.8, marker="*", ms=4, markevery=4, mec="white", mew=0.3)
+    ax.set_yscale("log"); ax.set_ylim(1e-15, 30); ax.set_xlim(0, 150)
+    ax.set_yticks([1, 1e-4, 1e-8, 1e-12])
+    ax.text(75, 3.0, "translation $= λ^k t_0$", color=BLUE, fontsize=5.6, ha="center")
+    ax.text(48, 1e-5, "shape", color=BLUE, fontsize=5.6, ha="left")
+    ax.text(62, 1e-10, "TI: no\ntranslation", color=AQUA, fontsize=5.4, ha="left", va="center")
+    ax.text(24, 3e-12, "AA-TI", color=RED, fontsize=5.6, ha="left", va="center", fontweight="bold")
+    ax.set_xlabel("sweep $k$")
+    ax.set_ylabel("error of $f_k$ (sup-norm)")
+    panel(ax, "a", "The slow mode")
+    for ax, eps, L in zip(axes[1:2], (0.01,), "b"):
         d = sw[(sw["mode"] == "semi") & (sw.eps == eps)]
         for s in ("Sinkhorn", "AA-Sinkhorn", "TI-Sinkhorn", "AA-TI-Sinkhorn"):
             g = d[d.solver == s].groupby("tau")
@@ -292,7 +419,7 @@ def fig_uot():
         ax.set_xlim(0.07, 900)
         ax.set_xticks([0.1, 1, 10, 100], ["0.1", "1", "10", "100"])
         panel(ax, L, f"Sweeps, ε={eps}")
-    axes[0].set_ylabel("sweeps to $10^{-8}$")
+    axes[1].set_ylabel("sweeps to $10^{-8}$")
     note(axes[1], 0.03, 0.97, "hollow: some runs hit\nthe 30 s budget", color=INK2, va="top", size=5.2)
     # (c) Prop. 2
     ax = axes[2]
@@ -427,7 +554,7 @@ def fig_atlas():
     save(fig, "fig_atlas")
 
 
-FIGS = {"teaser": fig_teaser, "balanced": fig_balanced, "uot": fig_uot, "atlas": fig_atlas}
+FIGS = {"concept": fig_concept, "cases": fig_cases, "balanced": fig_balanced, "uot": fig_uot, "atlas": fig_atlas}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or FIGS:
