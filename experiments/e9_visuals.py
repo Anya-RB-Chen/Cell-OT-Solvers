@@ -1,24 +1,27 @@
 """E9 - data for the concept, mechanism and case figures.
 
-(a) concept: Tahoe-100M A549 DMSO cells vs pralsetinib 5 uM (rho = 0.41), solved as balanced OT,
+(a) concept: Tahoe-100M A549 DMSO cells vs dinaciclib 5 uM (rho = 0.11), solved as balanced OT,
     symmetric KL-UOT and VC-UOT; per cell the outgoing / incoming mass ratios and barycentric targets.
 (b) cases: survival maps (VC-UOT) of drugs with different mechanisms on one shared UMAP, with the
     control cells' cell-cycle phase and score.
 (c) mechanism: dual iterates of UOT Sinkhorn, TI-Sinkhorn and AA-TI on one VC-UOT problem, split into
     the translation component <a, f_k - f*> and the remaining shape component.
-Output: results/e9_visuals.json
+(d) bio: Spearman correlation of every expressed gene with the VC-UOT survival of the A549 controls
+    (per drug), and a shared UMAP of control cells from all 50 Tahoe-100M lines.
+Output: results/e9_visuals.json, results/e9_bio.json (python e9_visuals.py bio)
 """
 import math
 import sys
 
 import numpy as np
+import scipy.sparse as sp
 import torch
 
-from common import DEV, I, O, save_json, sciplex_instance
+from common import DEV, I, O, RESULTS, save_json, sciplex_instance
 from otsolvers.unbalanced import uot_map
 
 LINE, EPS, TAU, N_CTRL, N_TRT = "CVCL_0023", 0.05, 1.0, 600, 200
-CONCEPT = "Pralsetinib"
+CONCEPT = "Dinaciclib"
 CASES = ["palbociclib", "Trametinib", "Rapamycin", "Panobinostat", "Homoharringtonine", "Aspirin"]
 
 
@@ -131,6 +134,71 @@ def traces(tau=10.0, n_iter=400):
     return out
 
 
+def log1p_cells(pdata, rows):
+    X = pdata.store.rows(rows).astype(np.float32).tocsr()
+    lib = np.asarray(X.sum(1)).ravel()
+    X = sp.diags(1e4 / np.maximum(lib, 1)) @ X
+    X.data = np.log1p(X.data)
+    return X.tocsr()
+
+
+def gene_survival(pdata, e9, min_frac=0.1, keep=400):
+    """Spearman(gene expression, survival s_i) over the A549 controls, for each drug in e9."""
+    from scipy.stats import rankdata
+    _, xrows = I.control_cells("tahoe", LINE, n=N_CTRL, seed=0, return_rows=True)
+    X = log1p_cells(pdata, xrows)
+    det = np.asarray((X > 0).mean(0)).ravel()
+    cols = np.flatnonzero(det >= min_frac)
+    R = np.apply_along_axis(rankdata, 0, X[:, cols].toarray())
+    R = (R - R.mean(0)) / R.std(0)
+    out = {}
+    for d, rec in e9["drugs"].items():
+        s = rankdata(rec["vc_out"])
+        s = (s - s.mean()) / s.std()
+        out[d] = R.T @ s / len(s)
+    M = np.stack(list(out.values()), 1)
+    top = np.argsort(-np.abs(M).max(1))[:keep]
+    sym = pdata.genes.symbol.to_numpy()[cols[top]]
+    return {"genes": sym.tolist(), "drugs": list(out), "r": np.round(M[top], 4).tolist(),
+            "detected": np.round(det[cols[top]], 3).tolist()}
+
+
+def atlas_umap(pdata, at_lines, per=300, n_hvg=2000):
+    """Control cells of every Tahoe line on one UMAP (log1p, top-variance genes, PCA-50)."""
+    from sklearn.decomposition import PCA
+    import umap
+    rows, line = [], []
+    for ln in at_lines:
+        _, r = I.control_cells("tahoe", ln, n=per, seed=0, return_rows=True)
+        rows.append(r); line += [ln] * len(r)
+    rows = np.concatenate(rows)
+    X = log1p_cells(pdata, rows)
+    mu = np.asarray(X.mean(0)).ravel()
+    var = np.asarray(X.multiply(X).mean(0)).ravel() - mu ** 2
+    hv = np.argsort(-var)[:n_hvg]
+    Z = PCA(50, random_state=0).fit_transform(X[:, hv].toarray() - mu[hv])
+    emb = umap.UMAP(n_neighbors=30, min_dist=0.4, random_state=0).fit_transform(Z)
+    emb = (emb - emb.mean(0)) / emb.std(0)
+    g = pdata.groups
+    meta = g[g.cell_line.isin(at_lines)].drop_duplicates("cell_line").set_index("cell_line")
+    return {"xy": np.round(emb, 3).tolist(), "line": line,
+            "organ": {ln: meta.at[ln, "organ"] for ln in at_lines}, "name": {ln: meta.at[ln, "cell_name"] for ln in at_lines}}
+
+
+def bio():
+    import json
+    import pandas as pd
+    sys.path.insert(0, "/filesdir/AI4Science/VirtCell/data/build")
+    from vcdata.api import PerturbData
+    pdata = PerturbData("tahoe")
+    e9 = json.loads((RESULTS / "e9_visuals.json").read_text())
+    out = {"genes": gene_survival(pdata, e9)}
+    print("genes:", out["genes"]["genes"][:20], flush=True)
+    lines = sorted(pd.read_parquet(RESULTS / "e7_atlas.parquet").line.unique())
+    out["atlas"] = atlas_umap(pdata, lines)
+    save_json(out, "e9_bio.json")
+
+
 def main():
     out = concept_and_cases(*cells_and_umap())
     out["traces"] = traces()
@@ -138,4 +206,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    bio() if sys.argv[1:] == ["bio"] else main()
