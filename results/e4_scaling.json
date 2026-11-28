@@ -1,0 +1,488 @@
+[
+ {
+  "n": 256,
+  "solver": "Sinkhorn",
+  "time": 0.10426903888583183,
+  "iters": 66,
+  "converged": true,
+  "peak_mem_gb": 0.0327301025390625,
+  "family": "entropic"
+ },
+ {
+  "n": 256,
+  "solver": "Anderson-Sinkhorn",
+  "time": 0.1862555928528309,
+  "iters": 20,
+  "converged": true,
+  "peak_mem_gb": 0.032776832580566406,
+  "family": "entropic"
+ },
+ {
+  "n": 256,
+  "solver": "L-BFGS (semi-dual)",
+  "time": 0.12239808961749077,
+  "iters": 17,
+  "converged": true,
+  "peak_mem_gb": 0.032814979553222656,
+  "family": "entropic"
+ },
+ {
+  "n": 256,
+  "solver": "Sinkhorn-Newton-Sparse",
+  "time": 2.085633736103773,
+  "iters": 35,
+  "converged": true,
+  "peak_mem_gb": 0.03330039978027344,
+  "family": "entropic"
+ },
+ {
+  "n": 256,
+  "solver": "\u03b5-scaling",
+  "time": 0.5146090462803841,
+  "iters": 108,
+  "converged": true,
+  "peak_mem_gb": 0.03273582458496094,
+  "family": "entropic"
+ },
+ {
+  "n": 256,
+  "solver": "APDAGD",
+  "time": 275.0776332244277,
+  "iters": 49975,
+  "converged": true,
+  "peak_mem_gb": 0.03421497344970703,
+  "family": "entropic"
+ },
+ {
+  "n": 256,
+  "solver": "Network simplex (EMD)",
+  "time": 0.08774136751890182,
+  "iters": 0,
+  "converged": true,
+  "cost": 0.5109594484701895,
+  "family": "lp"
+ },
+ {
+  "n": 256,
+  "solver": "Interior point (HiGHS)",
+  "time": 3.191348720341921,
+  "iters": 18,
+  "converged": true,
+  "cost": 0.5109594484701896,
+  "family": "lp"
+ },
+ {
+  "n": 256,
+  "solver": "Restarted PDHG",
+  "time": 11.917124379426241,
+  "iters": 13248,
+  "converged": true,
+  "cost": 0.5109590085655153,
+  "family": "lp"
+ },
+ {
+  "n": 512,
+  "solver": "Sinkhorn",
+  "time": 0.39214372634887695,
+  "iters": 91,
+  "converged": true,
+  "peak_mem_gb": 0.037631988525390625,
+  "family": "entropic"
+ },
+ {
+  "n": 512,
+  "solver": "Anderson-Sinkhorn",
+  "time": 0.32607312500476837,
+  "iters": 21,
+  "converged": true,
+  "peak_mem_gb": 0.037232398986816406,
+  "family": "entropic"
+ },
+ {
+  "n": 512,
+  "solver": "L-BFGS (semi-dual)",
+  "time": 0.4740607365965843,
+  "iters": 20,
+  "converged": true,
+  "peak_mem_gb": 0.037325382232666016,
+  "family": "entropic"
+ },
+ {
+  "n": 512,
+  "solver": "Sinkhorn-Newton-Sparse",
+  "time": 2.3035105392336845,
+  "iters": 30,
+  "converged": true,
+  "peak_mem_gb": 0.039356231689453125,
+  "family": "entropic"
+ },
+ {
+  "n": 512,
+  "solver": "\u03b5-scaling",
+  "time": 0.9584714360535145,
+  "iters": 126,
+  "converged": true,
+  "peak_mem_gb": 0.037151336669921875,
+  "family": "entropic"
+ },
+ {
+  "n": 512,
+  "solver": "APDAGD",
+  "time": 382.70353873074055,
+  "iters": 67586,
+  "converged": true,
+  "peak_mem_gb": 0.043038368225097656,
+  "family": "entropic"
+ },
+ {
+  "n": 512,
+  "solver": "Network simplex (EMD)",
+  "time": 0.03584199771285057,
+  "iters": 0,
+  "converged": true,
+  "cost": 0.4703626189382523,
+  "family": "lp"
+ },
+ {
+  "n": 512,
+  "solver": "Interior point (HiGHS)",
+  "time": 5.317542135715485,
+  "iters": 23,
+  "converged": true,
+  "cost": 0.47036261893825293,
+  "family": "lp"
+ },
+ {
+  "n": 512,
+  "solver": "Restarted PDHG",
+  "time": 7.982105739414692,
+  "iters": 21760,
+  "converged": true,
+  "cost": 0.4703625735368283,
+  "family": "lp"
+ },
+ {
+  "n": 1024,
+  "solver": "Sinkhorn",
+  "time": 0.09958338364958763,
+  "iters": 66,
+  "converged": true,
+  "peak_mem_gb": 0.07233476638793945,
+  "family": "entropic"
+ },
+ {
+  "n": 1024,
+  "solver": "Anderson-Sinkhorn",
+  "time": 0.08201470971107483,
+  "iters": 18,
+  "converged": true,
+  "peak_mem_gb": 0.07055807113647461,
+  "family": "entropic"
+ },
+ {
+  "n": 1024,
+  "solver": "L-BFGS (semi-dual)",
+  "time": 0.12420227751135826,
+  "iters": 21,
+  "converged": true,
+  "peak_mem_gb": 0.07074308395385742,
+  "family": "entropic"
+ },
+ {
+  "n": 1024,
+  "solver": "Sinkhorn-Newton-Sparse",
+  "time": 0.6150863356888294,
+  "iters": 32,
+  "converged": true,
+  "peak_mem_gb": 0.07128190994262695,
+  "family": "entropic"
+ },
+ {
+  "n": 1024,
+  "solver": "\u03b5-scaling",
+  "time": 0.18308383226394653,
+  "iters": 106,
+  "converged": true,
+  "peak_mem_gb": 0.0703892707824707,
+  "family": "entropic"
+ },
+ {
+  "n": 1024,
+  "solver": "APDAGD",
+  "time": 600.0004636980593,
+  "iters": 379315,
+  "converged": false,
+  "peak_mem_gb": 0.08609247207641602,
+  "family": "entropic"
+ },
+ {
+  "n": 1024,
+  "solver": "Network simplex (EMD)",
+  "time": 0.4860374853014946,
+  "iters": 0,
+  "converged": true,
+  "cost": 0.4450420670918185,
+  "family": "lp"
+ },
+ {
+  "n": 1024,
+  "solver": "Interior point (HiGHS)",
+  "time": 27.31340342387557,
+  "iters": 26,
+  "converged": true,
+  "cost": 0.4450420670918179,
+  "family": "lp"
+ },
+ {
+  "n": 1024,
+  "solver": "Restarted PDHG",
+  "time": 18.564516328275204,
+  "iters": 44544,
+  "converged": true,
+  "cost": 0.44504232141491895,
+  "family": "lp"
+ },
+ {
+  "n": 2048,
+  "solver": "Sinkhorn",
+  "time": 0.21113384887576103,
+  "iters": 67,
+  "converged": true,
+  "peak_mem_gb": 0.1954503059387207,
+  "family": "entropic"
+ },
+ {
+  "n": 2048,
+  "solver": "Anderson-Sinkhorn",
+  "time": 0.19133607298135757,
+  "iters": 17,
+  "converged": true,
+  "peak_mem_gb": 0.1879897117614746,
+  "family": "entropic"
+ },
+ {
+  "n": 2048,
+  "solver": "L-BFGS (semi-dual)",
+  "time": 0.2833300530910492,
+  "iters": 20,
+  "converged": true,
+  "peak_mem_gb": 0.18833446502685547,
+  "family": "entropic"
+ },
+ {
+  "n": 2048,
+  "solver": "Sinkhorn-Newton-Sparse",
+  "time": 1.7388938888907433,
+  "iters": 32,
+  "converged": true,
+  "peak_mem_gb": 0.1909947395324707,
+  "family": "entropic"
+ },
+ {
+  "n": 2048,
+  "solver": "\u03b5-scaling",
+  "time": 0.7033513858914375,
+  "iters": 108,
+  "converged": true,
+  "peak_mem_gb": 0.1876530647277832,
+  "family": "entropic"
+ },
+ {
+  "n": 2048,
+  "solver": "Network simplex (EMD)",
+  "time": 2.2116028666496277,
+  "iters": 0,
+  "converged": true,
+  "cost": 0.42458397479470883,
+  "family": "lp"
+ },
+ {
+  "n": 2048,
+  "solver": "Interior point (HiGHS)",
+  "time": 124.54190366342664,
+  "iters": 27,
+  "converged": true,
+  "cost": 0.42458397479470933,
+  "family": "lp"
+ },
+ {
+  "n": 2048,
+  "solver": "Restarted PDHG",
+  "time": 168.867214307189,
+  "iters": 200000,
+  "converged": false,
+  "cost": 0.4245839750477274,
+  "family": "lp"
+ },
+ {
+  "n": 4096,
+  "solver": "Sinkhorn",
+  "time": 0.7683616317808628,
+  "iters": 67,
+  "converged": true,
+  "peak_mem_gb": 0.5901188850402832,
+  "family": "entropic"
+ },
+ {
+  "n": 4096,
+  "solver": "Anderson-Sinkhorn",
+  "time": 0.2235218696296215,
+  "iters": 19,
+  "converged": true,
+  "peak_mem_gb": 0.5595717430114746,
+  "family": "entropic"
+ },
+ {
+  "n": 4096,
+  "solver": "L-BFGS (semi-dual)",
+  "time": 0.49835288152098656,
+  "iters": 22,
+  "converged": true,
+  "peak_mem_gb": 0.5602831840515137,
+  "family": "entropic"
+ },
+ {
+  "n": 4096,
+  "solver": "Sinkhorn-Newton-Sparse",
+  "time": 2.5627000257372856,
+  "iters": 32,
+  "converged": true,
+  "peak_mem_gb": 0.5718693733215332,
+  "family": "entropic"
+ },
+ {
+  "n": 4096,
+  "solver": "\u03b5-scaling",
+  "time": 1.716691516339779,
+  "iters": 110,
+  "converged": true,
+  "peak_mem_gb": 0.5588994026184082,
+  "family": "entropic"
+ },
+ {
+  "n": 4096,
+  "solver": "Network simplex (EMD)",
+  "time": 13.05741560459137,
+  "iters": 0,
+  "converged": true,
+  "cost": 0.40526529540295675,
+  "family": "lp"
+ },
+ {
+  "n": 4096,
+  "solver": "Interior point (HiGHS)",
+  "time": 631.5627711899579,
+  "iters": 16,
+  "converged": false,
+  "cost": null,
+  "family": "lp"
+ },
+ {
+  "n": 8192,
+  "solver": "Sinkhorn",
+  "time": 1.3808085173368454,
+  "iters": 68,
+  "converged": true,
+  "peak_mem_gb": 1.6879887580871582,
+  "family": "entropic"
+ },
+ {
+  "n": 8192,
+  "solver": "Anderson-Sinkhorn",
+  "time": 0.3978411853313446,
+  "iters": 18,
+  "converged": true,
+  "peak_mem_gb": 1.6894545555114746,
+  "family": "entropic"
+ },
+ {
+  "n": 8192,
+  "solver": "L-BFGS (semi-dual)",
+  "time": 0.4969484247267246,
+  "iters": 21,
+  "converged": true,
+  "peak_mem_gb": 1.6908679008483887,
+  "family": "entropic"
+ },
+ {
+  "n": 8192,
+  "solver": "Sinkhorn-Newton-Sparse",
+  "time": 1.4863994903862476,
+  "iters": 32,
+  "converged": true,
+  "peak_mem_gb": 2.08282470703125,
+  "family": "entropic"
+ },
+ {
+  "n": 8192,
+  "solver": "\u03b5-scaling",
+  "time": 3.112386729568243,
+  "iters": 107,
+  "converged": true,
+  "peak_mem_gb": 1.6881108283996582,
+  "family": "entropic"
+ },
+ {
+  "n": 8192,
+  "solver": "Network simplex (EMD)",
+  "time": 75.3833751603961,
+  "iters": 0,
+  "converged": true,
+  "cost": 0.3872611884782898,
+  "family": "lp"
+ },
+ {
+  "n": 16384,
+  "solver": "Sinkhorn",
+  "time": 2.959062810987234,
+  "iters": 67,
+  "converged": true,
+  "peak_mem_gb": 6.282227039337158,
+  "family": "entropic"
+ },
+ {
+  "n": 16384,
+  "solver": "Anderson-Sinkhorn",
+  "time": 0.8012525215744972,
+  "iters": 18,
+  "converged": true,
+  "peak_mem_gb": 6.285157680511475,
+  "family": "entropic"
+ },
+ {
+  "n": 16384,
+  "solver": "L-BFGS (semi-dual)",
+  "time": 0.9648752361536026,
+  "iters": 22,
+  "converged": true,
+  "peak_mem_gb": 6.287974834442139,
+  "family": "entropic"
+ },
+ {
+  "n": 16384,
+  "solver": "Sinkhorn-Newton-Sparse",
+  "time": 2.4530219212174416,
+  "iters": 32,
+  "converged": true,
+  "peak_mem_gb": 8.2342529296875,
+  "family": "entropic"
+ },
+ {
+  "n": 16384,
+  "solver": "\u03b5-scaling",
+  "time": 7.587058439850807,
+  "iters": 108,
+  "converged": true,
+  "peak_mem_gb": 6.282471179962158,
+  "family": "entropic"
+ },
+ {
+  "n": 16384,
+  "solver": "Network simplex (EMD)",
+  "time": 545.3521145582199,
+  "iters": 0,
+  "converged": true,
+  "cost": 0.36852430014848553,
+  "family": "lp"
+ }
+]

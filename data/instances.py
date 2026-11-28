@@ -46,7 +46,8 @@ def load_line(dataset: str, line: str):
     ctrl = order[np.concatenate([np.arange(s, e) for s, e in zip(starts[groups.is_control.values], ends[groups.is_control.values])])]
     rng = np.random.default_rng(0)
     sub = rng.choice(ctrl, min(4000, len(ctrl)), replace=False)
-    d2 = ((Z[sub[:2000], None, :] - Z[None, sub[2000:4000], :]) ** 2).sum(-1)
+    h = 2000 if len(sub) > 2000 else len(sub) // 2      # small lines: split the control sample in half
+    d2 = ((Z[sub[:h], None, :] - Z[None, sub[h:2 * h if h < 2000 else 4000], :]) ** 2).sum(-1)
     scale = float(np.sqrt(np.median(d2)))
     if dataset == "sciplex3":
         groups["rho"] = _sciplex_rho(groups)

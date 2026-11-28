@@ -111,6 +111,9 @@ def greenkhorn(prob, eps, tol=1e-8, max_iter=200, f0=None, name="Greenkhorn", **
             if dr[i] >= dc[j]:
                 r[i] = P[i].sum()                 # exact sum of the line being rescaled
                 s = a[i] / r[i]
+                if not (np.isfinite(s) and s > 0):    # kernel under/overflow: report divergence
+                    err = np.inf
+                    break
                 old = P[i].copy()
                 P[i] *= s
                 f[i] += eps * math.log(s)
@@ -122,6 +125,9 @@ def greenkhorn(prob, eps, tol=1e-8, max_iter=200, f0=None, name="Greenkhorn", **
             else:
                 c[j] = P[:, j].sum()
                 s = b[j] / c[j]
+                if not (np.isfinite(s) and s > 0):
+                    err = np.inf
+                    break
                 old = P[:, j].copy()
                 P[:, j] *= s
                 g[j] += eps * math.log(s)
@@ -130,7 +136,8 @@ def greenkhorn(prob, eps, tol=1e-8, max_iter=200, f0=None, name="Greenkhorn", **
                 dc[j] = 0.0
                 dr = rho(a, r)
                 work += 1.0 / m
-        err = np.abs(r - a).sum() + np.abs(c - b).sum()
+        if np.isfinite(err):
+            err = np.abs(r - a).sum() + np.abs(c - b).sum()
         rec(sweep, err, work=work)
         work = 0.0
         if err < tol or not np.isfinite(err) or rec.timeout():
