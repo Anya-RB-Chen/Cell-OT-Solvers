@@ -4,456 +4,1013 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cell-OT Solvers</title>
-<meta name="description" content="Viability-constrained unbalanced optimal transport and fast Sinkhorn solvers for single-cell drug perturbation atlases — interactive demo.">
+<meta name="description" content="Viability-constrained unbalanced optimal transport and the AA-TI-Sinkhorn solver for single-cell drug perturbation atlases: interactive demo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#fbfaf8; --surface:#ffffff; --surface-2:#f4f3f0; --line:#e4e3df;
-  --ink:#0b0b0b; --ink-2:#52514e; --muted:#8a8985;
-  --blue:#2a78d6; --orange:#eb6834; --aqua:#1baf7a; --yellow:#eda100; --magenta:#e87ba4;
-  --green:#008300; --violet:#6250d6; --red:#e34948; --accent:#e34948;
-  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
-  --radius:14px;
+  --bg:#f6f6f3; --surface:#ffffff; --surface-2:#f1f0ec; --line:#e7e5df; --line-2:#d9d7d0;
+  --ink:#111110; --ink-2:#55544f; --muted:#8d8c86; --neutral:#e3e1db;
+  --blue:#2a78d6; --orange:#eb6834; --aqua:#1baf7a; --yellow:#e0a000; --magenta:#e06f9c;
+  --green:#2f9a2f; --violet:#6250d6; --red:#e34948;
+  --warm:#f08a70; --cool:#b3a9f2; --plain:#fbf9f6;
+  --shadow:0 1px 2px rgba(20,20,10,.04),0 10px 30px -12px rgba(20,20,10,.12);
+  --r:22px;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#121211; --surface:#1a1a19; --surface-2:#232321; --line:#30302d;
-    --ink:#f0efec; --ink-2:#c3c2b7; --muted:#8f8e86;
-    --blue:#3987e5; --orange:#d95926; --aqua:#199e70; --yellow:#c98500; --magenta:#d55181;
-    --green:#2c9b2c; --violet:#9085e9; --red:#e66767; --accent:#e66767;
-    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+    --bg:#0e0e0d; --surface:#171716; --surface-2:#20201e; --line:#2a2a27; --line-2:#3a3a36;
+    --ink:#f2f1ed; --ink-2:#c4c3bb; --muted:#8f8e86; --neutral:#3b3b37;
+    --blue:#4a92ec; --orange:#f07a48; --aqua:#2cc28c; --yellow:#e7ad1c; --magenta:#ea86ad;
+    --green:#4fb34f; --violet:#9487f0; --red:#f06463;
+    --warm:#b9573f; --cool:#5b52b5; --plain:#1c1c1a;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -12px rgba(0,0,0,.6);
   }
 }
 :root[data-theme="dark"]{
-  --bg:#121211; --surface:#1a1a19; --surface-2:#232321; --line:#30302d;
-  --ink:#f0efec; --ink-2:#c3c2b7; --muted:#8f8e86;
-  --blue:#3987e5; --orange:#d95926; --aqua:#199e70; --yellow:#c98500; --magenta:#d55181;
-  --green:#2c9b2c; --violet:#9085e9; --red:#e66767; --accent:#e66767;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  --bg:#0e0e0d; --surface:#171716; --surface-2:#20201e; --line:#2a2a27; --line-2:#3a3a36;
+  --ink:#f2f1ed; --ink-2:#c4c3bb; --muted:#8f8e86; --neutral:#3b3b37;
+  --blue:#4a92ec; --orange:#f07a48; --aqua:#2cc28c; --yellow:#e7ad1c; --magenta:#ea86ad;
+  --green:#4fb34f; --violet:#9487f0; --red:#f06463;
+  --warm:#b9573f; --cool:#5b52b5; --plain:#1c1c1a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -12px rgba(0,0,0,.6);
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
-code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:22px;height:56px}
-nav .brand{font-weight:800;letter-spacing:-.02em;color:var(--ink);display:flex;align-items:center;gap:8px}
-nav .brand i{width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block;box-shadow:14px 0 0 var(--blue)}
-nav .brand span{margin-left:12px}
-nav .links{display:flex;gap:18px;margin-left:auto;font-size:14px}
-nav .links a{color:var(--ink-2)}
-#theme{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px}
-header.hero{padding:64px 0 30px}
-.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
-h1{font-size:clamp(30px,5vw,54px);line-height:1.05;letter-spacing:-.035em;margin:10px 0 18px;font-weight:800;max-width:920px}
-h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
-.lede{font-size:18px;color:var(--ink-2);max-width:780px}
-.cta{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 0}
-.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
-.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.btn:hover{text-decoration:none;transform:translateY(-1px)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:38px 0 10px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
-.stat b{display:block;font-size:28px;letter-spacing:-.03em;font-weight:800}
-.stat span{color:var(--ink-2);font-size:13px}
-section{padding:46px 0;border-top:1px solid var(--line)}
-h2{font-size:28px;letter-spacing:-.025em;margin:0 0 6px}
-.sub{color:var(--ink-2);margin:0 0 22px;max-width:820px}
-.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
-.card h3{margin:0 0 10px;font-size:15px}
-canvas{display:block;width:100%;border-radius:10px;background:var(--surface-2);touch-action:none}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:12px}
-.ctl label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);font-weight:500}
-.ctl label output{font-family:"JetBrains Mono",monospace;color:var(--ink)}
-input[type=range]{width:100%;accent-color:var(--accent)}
-select{width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
-.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:var(--surface-2);flex-wrap:wrap}
-.seg button{flex:1;border:0;background:transparent;color:var(--ink-2);padding:5px 10px;border-radius:999px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
-.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
-.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.kv div{background:var(--surface-2);border-radius:10px;padding:8px 10px}
-.kv b{display:block;font-family:"JetBrains Mono",monospace;font-size:16px}
-.kv span{font-size:11.5px;color:var(--ink-2)}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin-top:8px}
-.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+@media (min-width:700px){.wrap{padding:0 28px}}
+
+/* nav */
+nav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
+nav.scrolled{border-bottom-color:var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em}
+.logo{width:26px;height:26px}
+nav .links{display:flex;gap:4px;margin-left:auto}
+nav .links a{color:var(--ink-2);font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px}
+nav .links a:hover,nav .links a.on{background:var(--surface-2);color:var(--ink)}
+.iconbtn{display:grid;place-items:center;width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer}
+.iconbtn:hover{color:var(--ink);border-color:var(--line-2)}
+@media (max-width:860px){nav .links{display:none} nav .tools{margin-left:auto}}
+nav .tools{display:flex;gap:8px}
+
+/* hero */
+.hero{position:relative;padding:48px 0 24px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-20% -10% auto -10%;height:700px;z-index:-1;
+  background:radial-gradient(40% 50% at 78% 40%,color-mix(in srgb,var(--blue) 16%,transparent),transparent 70%),
+             radial-gradient(30% 40% at 92% 20%,color-mix(in srgb,var(--orange) 14%,transparent),transparent 70%),
+             radial-gradient(35% 40% at 10% 10%,color-mix(in srgb,var(--red) 8%,transparent),transparent 70%)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px}
+.badge b{background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 8px;font-size:11.5px}
+h1{font-size:clamp(40px,6.4vw,76px);line-height:.98;letter-spacing:-.045em;margin:20px 0 18px;font-weight:800}
+h1 .g{background:linear-gradient(100deg,var(--red),var(--orange) 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(16px,1.6vw,19px);color:var(--ink-2);max-width:460px;margin:0}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:10px 18px;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-family:inherit;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.btn.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{padding:7px 13px;font-size:13px}
+.hero-vis{position:relative;aspect-ratio:1.28/1;width:100%}
+.hero-vis canvas{width:100%;height:100%;display:block}
+.floating{position:absolute;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;box-shadow:var(--shadow);white-space:nowrap}
+.floating i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:30px}
+.stat{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.stat .ic{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;flex:none}
+.stat .ic svg{width:21px;height:21px}
+.stat b{display:block;font-size:26px;line-height:1.05;letter-spacing:-.03em;font-weight:800}
+.stat span{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+@media (max-width:900px){.hero-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding-top:28px}}
+@media (max-width:460px){.stat{padding:12px}.stat .ic{display:none}.stat b{font-size:22px}}
+
+/* sections */
+section{padding:84px 0 20px}
+.sh{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:28px}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c,var(--ink-2))}
+.kick .n{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--c,var(--ink)) 13%,transparent);font-family:"JetBrains Mono",monospace;letter-spacing:0}
+h2{font-size:clamp(28px,3.6vw,44px);line-height:1.06;letter-spacing:-.035em;margin:0;font-weight:800;max-width:820px}
+h2 em{font-style:normal;color:var(--c,var(--red))}
+.sub{color:var(--ink-2);margin:0;font-size:16.5px;max-width:640px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+@media (max-width:900px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);min-width:0}
+.card h3{margin:0;font-size:14.5px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.card h3 .tag{font-size:11px;font-weight:600;color:var(--muted);font-family:"JetBrains Mono",monospace}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+canvas.plot{display:block;width:100%;touch-action:none}
+.stack{display:flex;flex-direction:column;gap:16px}
+
+/* controls */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:var(--surface-2);flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--ink-2);padding:6px 13px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:650}
+.seg button .d{width:8px;height:8px;border-radius:50%}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:all .15s}
+.chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.chip:hover{border-color:var(--line-2);color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.dim{opacity:.4}
+.slider{display:flex;align-items:center;gap:12px;width:100%}
+.slider label{font-size:13px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.slider output{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:600;background:var(--surface-2);border-radius:8px;padding:3px 8px;min-width:64px;text-align:center}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:6px;border-radius:99px;background:linear-gradient(90deg,var(--c,var(--red)) var(--p,50%),var(--line) var(--p,50%));outline:none;min-width:80px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--surface);border:2px solid var(--c,var(--red));box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:grab}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--surface);border:2px solid var(--c,var(--red));cursor:grab}
+.legend{display:flex;justify-content:center;gap:6px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px}
 .legend i.dot{width:9px;height:9px;border-radius:50%}
-.note{font-size:12.5px;color:var(--muted);margin-top:8px}
-.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:6px;opacity:0;transition:opacity .1s;z-index:20;font-family:"JetBrains Mono",monospace}
-.theory{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.theory .card p{color:var(--ink-2);font-size:14px;margin:6px 0}
-.math{font-family:"JetBrains Mono",monospace;font-size:13px;background:var(--surface-2);border-radius:8px;padding:8px 10px;margin:8px 0;overflow-x:auto;white-space:nowrap}
-.figs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.figs figure{margin:0}
-.figs img{width:100%;border-radius:10px;background:#fff;border:1px solid var(--line)}
-.figs figcaption{font-size:13px;color:var(--ink-2);margin-top:6px}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
-th{color:var(--ink-2);font-weight:600;font-size:12.5px}
-td.num{font-family:"JetBrains Mono",monospace;text-align:right}
-footer{padding:36px 0 60px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
-pre{background:var(--surface-2);border-radius:10px;padding:12px;overflow-x:auto;font-size:12.5px}
-@media (max-width:900px){
-  .grid,.theory,.figs{grid-template-columns:1fr}
-  .stats{grid-template-columns:repeat(2,1fr)}
-  nav .links{display:none}
-}
-@media (max-width:520px){ .controls{grid-template-columns:1fr} .kv{grid-template-columns:repeat(2,1fr)} }
+.legend i.ring{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--muted);background:transparent}
+
+/* gauge */
+.gauge{display:flex;align-items:center;gap:14px;margin-top:14px}
+.gtrack{position:relative;flex:1;height:14px;border-radius:99px;background:var(--surface-2)}
+.gfill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .6s cubic-bezier(.3,.9,.3,1),background .3s}
+.gtick{position:absolute;top:-6px;bottom:-6px;width:3px;border-radius:2px;background:var(--orange);transition:left .6s}
+.gverdict{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;flex:none;transition:background .3s}
+.gverdict svg{width:18px;height:18px;stroke:#fff;stroke-width:3}
+.gnums{display:flex;gap:16px;font-size:12px;color:var(--ink-2);margin-top:8px}
+.gnums b{font-family:"JetBrains Mono",monospace;color:var(--ink);font-size:13px}
+
+/* overlays on canvas */
+.ov{position:absolute;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.ovchip{display:inline-flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:12.5px;font-weight:600;box-shadow:var(--shadow)}
+.ovchip b{font-family:"JetBrains Mono",monospace;font-size:15px}
+.ovchip i{width:10px;height:10px;border-radius:3px}
+
+/* race bars */
+.bars{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.bar{display:grid;grid-template-columns:110px 1fr 70px;align-items:center;gap:10px;font-size:13px}
+.bar .nm{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.bar .nm i{width:9px;height:9px;border-radius:50%}
+.bar .tr{position:relative;height:10px;border-radius:99px;background:var(--surface-2)}
+.bar .fl{position:absolute;left:0;top:0;bottom:0;border-radius:99px;width:0}
+.bar .pr{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);opacity:.55;display:none}
+.bar .v{font-family:"JetBrains Mono",monospace;font-weight:600;text-align:right}
+
+/* big number */
+.big{font-size:clamp(30px,4vw,44px);font-weight:800;letter-spacing:-.04em;line-height:1}
+.bigsub{font-size:13px;color:var(--ink-2)}
+
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.gal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.gal{grid-template-columns:1fr}}
+.gal button{all:unset;cursor:zoom-in;display:block;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);transition:transform .2s}
+.gal button:hover{transform:translateY(-3px)}
+.gal .th{background:#fff;aspect-ratio:16/10;display:grid;place-items:center;padding:10px}
+.gal img{max-width:100%;max-height:100%;display:block}
+.gal .cap{padding:12px 14px;font-size:13.5px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+.gal .cap span{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--muted);font-weight:500}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(10,10,10,.82);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:24px}
+.lb.on{display:flex}
+.lb img{max-width:min(1200px,100%);max-height:86vh;border-radius:12px;background:#fff}
+.lb .x{position:absolute;top:16px;right:16px}
+.lb .nav{position:absolute;top:50%;transform:translateY(-50%)}
+.lb .nav.p{left:16px}.lb .nav.n{right:16px}
+.lb .lbcap{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#eee;font-size:14px;font-weight:600}
+
+/* misc */
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.45;padding:7px 10px;border-radius:9px;opacity:0;transition:opacity .12s;z-index:50;max-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.tip b{font-weight:700}
+.tip .m{font-family:"JetBrains Mono",monospace;opacity:.85}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv div{background:var(--surface-2);border-radius:12px;padding:9px 11px}
+.kv b{display:block;font-family:"JetBrains Mono",monospace;font-size:16px;font-weight:600}
+.kv span{font-size:11.5px;color:var(--ink-2)}
+.ctlgrid{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cbar{height:8px;border-radius:99px;flex:1;min-width:60px}
+.cscale{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-2);font-family:"JetBrains Mono",monospace;max-width:300px;margin:10px auto 0}
+.cscale .ic{width:16px;height:16px}
+pre{margin:0;background:var(--surface-2);border-radius:14px;padding:14px 16px;overflow-x:auto;font-size:12.5px;line-height:1.7;font-family:"JetBrains Mono",monospace}
+.copy{position:absolute;top:10px;right:10px}
+footer{margin-top:90px;padding:40px 0 60px;border-top:1px solid var(--line);color:var(--ink-2);font-size:13.5px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+footer a{color:var(--ink);font-weight:600}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+.err{padding:30px;text-align:center;color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
-<nav><div class="wrap">
-  <a class="brand" href="#"><i></i><span>Cell-OT Solvers</span></a>
-  <div class="links"><a href="#playground">Playground</a><a href="#race">Solver race</a><a href="#atlas">Cell explorer</a><a href="#theory">Theory</a><a href="#results">Results</a></div>
-  <button id="theme" aria-label="Toggle colour theme">◐ theme</button>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-7a5.4 5.4 0 0 0-1.5-3.8 5 5 0 0 0-.1-3.8s-1.2-.4-3.9 1.5a13.4 13.4 0 0 0-7 0C6.3 1.6 5.1 2 5.1 2a5 5 0 0 0-.1 3.8A5.4 5.4 0 0 0 3.5 9.6c0 5.4 3.3 6.6 6.4 7a3.4 3.4 0 0 0-.9 2.6V23"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/></symbol>
+  <symbol id="i-step" viewBox="0 0 24 24"><path d="M5 4v16l10-8z" fill="currentColor"/><path d="M19 4v16"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-skull" viewBox="0 0 24 24"><path d="M12 3a8 8 0 0 0-5 14.2V20h10v-2.8A8 8 0 0 0 12 3z"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/><circle cx="15" cy="11" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4.5"/><circle cx="16" cy="12" r="4.5"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7l-2.7-4.2a1.5 1.5 0 0 1 2.4-1.8L8 15"/></symbol>
+</svg>
+
+<nav id="nav"><div class="wrap">
+  <a class="brand" href="#top">
+    <svg class="logo" viewBox="0 0 26 26"><circle cx="7" cy="9" r="3.6" fill="none" stroke="var(--ink-2)" stroke-width="1.8"/><circle cx="7" cy="18" r="3.6" fill="var(--blue)"/><circle cx="20" cy="13" r="4" fill="var(--orange)"/><path d="M10.5 17.2C14 16 15 15 16.4 14" stroke="var(--blue)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+    Cell-OT Solvers</a>
+  <div class="links" id="links"><a href="#model">Model</a><a href="#solver">Solver</a><a href="#scale">Scale</a><a href="#biology">Biology</a><a href="#sandbox">Sandbox</a><a href="#paper">Figures</a></div>
+  <div class="tools">
+    <a class="iconbtn" href="https://github.com/Anya-RB-Chen/Cell-OT-Solvers" aria-label="Code on GitHub" title="Code on GitHub"><svg class="i"><use href="#i-gh"/></svg></a>
+    <button class="iconbtn" id="theme" aria-label="Toggle colour theme" title="Toggle theme"><svg class="i"><use href="#i-moon"/></svg></button>
+  </div>
 </div></nav>
 
-<header class="hero"><div class="wrap">
-  <div class="eyebrow">Interactive demo · runs in your browser</div>
-  <h1>Who dies under a drug? <em>Mass-aware optimal transport</em> for single-cell perturbation atlases.</h1>
-  <p class="lede">Treated and control cells are unpaired point clouds, and drugs kill cells. We transport control cells onto treated cells with the transported mass fixed to the <b>measured viability</b>. The proposed <b>AA-TI-Sinkhorn</b> solver needs a number of sweeps that stays flat in the marginal penalty τ, while plain Sinkhorn needs tens of thousands.</p>
-  <div class="cta">
-    <a class="btn primary" href="#playground">▶ Try it in your browser</a>
-    <a class="btn" href="https://github.com/Anya-RB-Chen/Cell-OT-Solvers">Code on GitHub</a>
-    <a class="btn" href="#results">Key results</a>
+<!-- ───────────── hero ───────────── -->
+<header class="hero" id="top"><div class="wrap">
+  <div class="hero-grid">
+    <div>
+      <span class="badge"><b>live</b> Interactive demo · runs in your browser</span>
+      <h1>Who dies under <span class="g">a drug?</span></h1>
+      <p class="lede">Optimal transport that respects cell death, and a solver fast enough for every condition of a 100-million-cell drug atlas.</p>
+      <div class="cta">
+        <a class="btn dark" href="#model"><svg class="i"><use href="#i-down"/></svg>Explore</a>
+        <a class="btn" href="#sandbox"><svg class="i"><use href="#i-hand"/></svg>Try it live</a>
+        <a class="btn" href="https://github.com/Anya-RB-Chen/Cell-OT-Solvers"><svg class="i"><use href="#i-gh"/></svg>Code</a>
+      </div>
+    </div>
+    <div class="hero-vis" id="heroVis">
+      <canvas id="hero" aria-label="Animated transport of A549 control cells onto dinaciclib-treated cells"></canvas>
+      <div class="floating" style="left:2%;top:6%"><i style="background:var(--blue)"></i>control cells</div>
+      <div class="floating" style="right:2%;top:16%"><i style="background:var(--orange)"></i>+ dinaciclib</div>
+      <div class="floating" style="right:6%;bottom:8%"><svg class="i" style="width:15px;height:15px;color:var(--red)"><use href="#i-skull"/></svg><span id="heroRho">89% die</span></div>
+    </div>
   </div>
-  <div class="stats" id="stats">
-    <div class="stat"><b>14</b><span>solvers · 4 algorithm families</span></div>
-    <div class="stat"><b id="st-problems">56,877</b><span>Tahoe-100M OT problems solved</span></div>
-    <div class="stat"><b id="st-speed">≈10³×</b><span>fewer sweeps than UOT Sinkhorn at large τ</span></div>
-    <div class="stat"><b>ρ exactly</b><span>transported mass = measured viability</span></div>
+  <div class="stats">
+    <div class="stat"><div class="ic" style="background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)"><svg class="i"><use href="#i-grid"/></svg></div><div><b data-count="56877">56,877</b><span>OT problems in Tahoe-100M</span></div></div>
+    <div class="stat"><div class="ic" style="background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)"><svg class="i"><use href="#i-zap"/></svg></div><div><b data-count="20" data-suffix=" s">20 s</b><span>whole atlas, one GPU</span></div></div>
+    <div class="stat"><div class="ic" style="background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)"><svg class="i"><use href="#i-gauge"/></svg></div><div><b data-count="1500" data-suffix="×">1,500×</b><span>fewer sweeps than UOT Sinkhorn</span></div></div>
+    <div class="stat"><div class="ic" style="background:color-mix(in srgb,var(--aqua) 15%,transparent);color:var(--aqua)"><svg class="i"><use href="#i-layers"/></svg></div><div><b data-count="15">15</b><span>solvers · five families</span></div></div>
   </div>
 </div></header>
 
-<section id="playground"><div class="wrap">
-  <h2>Interactive playground</h2>
-  <p class="sub">Every iteration runs live in your browser. Drag the clouds, kill part of the population, and watch how the transport plan and the survival scores respond. Line opacity is proportional to <span class="mono">P<sub>ij</sub></span>, and source points are coloured by survival <span class="mono">s<sub>i</sub> = (P1)<sub>i</sub>/a<sub>i</sub></span> (red = dies, blue = divides).</p>
+<!-- ───────────── 01 model ───────────── -->
+<section id="model" style="--c:var(--red)"><div class="wrap">
+  <div class="sh reveal">
+    <span class="kick"><span class="n">01</span>The model</span>
+    <h2>Drugs kill cells. Only <em>VC-UOT</em> moves the right amount of mass.</h2>
+    <p class="sub">Couple control to treated cells with transported mass fixed to the measured viability ρ.</p>
+  </div>
   <div class="grid">
-    <div class="card">
-      <canvas id="pg" height="460" aria-label="Transport plan between two point clouds"></canvas>
-      <div class="legend"><span><i class="dot" style="background:var(--ink-2)"></i>control cells (source)</span><span><i class="dot" style="background:var(--orange)"></i>treated cells (target)</span><span><i style="background:var(--blue)"></i>coupling P<sub>ij</sub></span><span class="note">Drag a cloud to move it.</span></div>
-    </div>
-    <div class="card">
-      <h3>Problem</h3>
-      <div class="seg" id="mode"><button data-v="balanced" class="on">Balanced</button><button data-v="vc">VC-UOT (ours)</button><button data-v="sym">Symmetric UOT</button></div>
-      <div class="controls">
-        <div class="ctl"><label>entropy ε <output id="o-eps"></output></label><input id="eps" type="range" min="-2.5" max="0" step="0.05" value="-1.3"></div>
-        <div class="ctl"><label>marginal penalty τ <output id="o-tau"></output></label><input id="tau" type="range" min="-1.5" max="2" step="0.05" value="0"></div>
-        <div class="ctl"><label>viability ρ (target mass) <output id="o-rho"></output></label><input id="rho" type="range" min="0.2" max="1.6" step="0.05" value="0.6"></div>
-        <div class="ctl"><label>scenario</label><select id="scenario"><option value="kill">drug kills one sub-population</option><option value="shift">uniform shift</option><option value="split">bifurcation</option><option value="ring">ring → blob</option></select></div>
+    <div class="card s8 reveal">
+      <div class="ch">
+        <h3>A549 lung cancer cells · dinaciclib <span class="tag">ρ = 0.11</span></h3>
+        <div class="seg" id="mModel"><button data-v="bal">Balanced OT</button><button data-v="sym">Symmetric UOT</button><button data-v="vc" class="on">VC-UOT</button></div>
       </div>
-      <h3 style="margin-top:16px">Solver</h3>
-      <div class="seg" id="solver"><button data-v="sinkhorn">Sinkhorn</button><button data-v="ti">TI-Sinkhorn</button><button data-v="aati" class="on">AA-TI (ours)</button></div>
-      <div class="row"><button class="btn primary" id="run">▶ Run</button><button class="btn" id="step">Step</button><button class="btn" id="reset">Reset</button></div>
-      <div class="kv"><div><b id="k-it">0</b><span>sweeps</span></div><div><b id="k-err">–</b><span>residual</span></div><div><b id="k-mass">–</b><span>transported mass</span></div></div>
-      <canvas id="pgconv" height="150" style="margin-top:12px" aria-label="Convergence curve"></canvas>
-      <p class="note">With symmetric UOT the mass settles near √ρ, not ρ (Prop. 1). Large τ with plain Sinkhorn is slow; AA-TI is not (Prop. 2).</p>
-    </div>
-  </div>
-</div></section>
-
-<section id="race"><div class="wrap">
-  <h2>Solver race</h2>
-  <p class="sub">The same VC-UOT instance is handed to the three unbalanced solvers, which run side by side. Push τ/ε up and the plain scaling algorithm stalls, because its dual translation mode contracts by only λ = τ/(τ+ε) per sweep. Translation invariance removes that mode, and Anderson extrapolation accelerates the rest.</p>
-  <div class="grid">
-    <div class="card"><canvas id="race-c" height="320" aria-label="Residual versus sweeps for three solvers"></canvas>
-      <div class="legend"><span><i style="background:var(--blue)"></i>UOT Sinkhorn</span><span><i style="background:var(--aqua)"></i>TI-Sinkhorn</span><span><i style="background:var(--red)"></i>AA-TI (ours)</span></div></div>
-    <div class="card">
-      <div class="controls">
-        <div class="ctl"><label>τ / ε <output id="o-ratio"></output></label><input id="ratio" type="range" min="0" max="3.3" step="0.05" value="2"></div>
-        <div class="ctl"><label>tolerance</label><select id="tol"><option value="1e-6">1e-6</option><option value="1e-8" selected>1e-8</option><option value="1e-10">1e-10</option></select></div>
+      <canvas class="plot" id="mCanvas" data-ratio="0.62" data-min="300" data-max="560"></canvas>
+      <div class="gauge">
+        <div style="flex:1">
+          <div class="gtrack"><div class="gfill" id="gFill"></div><div class="gtick" id="gTick"></div></div>
+          <div class="gnums"><span><b id="gMass">–</b> mass moved</span><span style="color:var(--orange)"><b id="gRho" style="color:var(--orange)">–</b> viability ρ</span><span><b id="gScale">–</b> treated cell mass</span></div>
+        </div>
+        <div class="gverdict" id="gVerdict"><svg class="i"><use href="#i-check"/></svg></div>
       </div>
-      <div class="row"><button class="btn primary" id="race-run">▶ Race</button></div>
-      <table style="margin-top:12px"><thead><tr><th>solver</th><th style="text-align:right">sweeps</th><th style="text-align:right">predicted (Prop. 2)</th></tr></thead>
-        <tbody id="race-tb"><tr><td>UOT Sinkhorn</td><td class="num">–</td><td class="num">–</td></tr><tr><td>TI-Sinkhorn</td><td class="num">–</td><td class="num">—</td></tr><tr><td>AA-TI (ours)</td><td class="num">–</td><td class="num">—</td></tr></tbody></table>
-      <p class="note">The prediction is log(e₀/δ)/log(1/λ) for VC-UOT (λ_b = 1). Plain Sinkhorn is capped at 20,000 sweeps in the browser.</p>
+      <div class="legend"><span><i class="ring"></i>died</span><span><i class="dot" style="background:var(--blue)"></i>survived</span><span><i class="dot" style="background:var(--orange)"></i>treated cell (size = mass)</span><span><i style="background:var(--blue);opacity:.5"></i>where it goes</span></div>
+    </div>
+    <div class="card s4 reveal">
+      <div class="ch"><h3>Mass moved vs. viability <span class="tag">539 conditions</span></h3></div>
+      <canvas class="plot" id="massCanvas" data-ratio="1" data-min="260" data-max="440"></canvas>
+      <div class="legend"><span><i class="dot" style="background:var(--red)"></i>VC-UOT</span><span><i class="dot" style="background:var(--blue)"></i>symmetric</span><span><i style="background:var(--muted)"></i>balanced</span></div>
     </div>
   </div>
 </div></section>
 
-<section id="atlas"><div class="wrap">
-  <h2>Real cells: Tahoe-100M, A549 lung cancer line</h2>
-  <p class="sub">600 DMSO control cells and 200 cells per drug at 5 µM, shown on a shared UMAP of the PCA-50 expression space. VC-UOT (ε = 0.05, τ = 1) was solved offline. Each control cell is coloured by its survival score, and arrows point to its strongest coupling.</p>
+<!-- ───────────── 02 solver ───────────── -->
+<section id="solver" style="--c:var(--aqua)"><div class="wrap">
+  <div class="sh reveal">
+    <span class="kick"><span class="n">02</span>The solver</span>
+    <h2>Sinkhorn crawls down a flat valley. <em>AA-TI</em> jumps.</h2>
+    <p class="sub">Slide the marginal penalty: plain Sinkhorn's sweeps grow like τ/ε, AA-TI's stay flat.</p>
+  </div>
+  <div class="card reveal" style="margin-bottom:16px;padding:14px 18px">
+    <div class="slider" style="--c:var(--aqua)"><label>marginal penalty τ / ε</label><input type="range" id="ratio" min="0" max="3.3" step="0.01" value="1.3"><output id="oRatio">20</output><span class="mono" style="font-size:12px;color:var(--muted);white-space:nowrap" id="oLam">λ = 0.952</span></div>
+  </div>
   <div class="grid">
-    <div class="card"><canvas id="umap" height="470" aria-label="UMAP of control and treated cells"></canvas>
-      <div class="legend"><span><i class="dot" style="background:var(--red)"></i>control, low survival</span><span><i class="dot" style="background:var(--blue)"></i>control, high survival</span><span><i class="dot" style="background:var(--orange)"></i>treated cells</span></div></div>
-    <div class="card">
-      <h3>Drug</h3>
-      <select id="drug"></select>
-      <div class="row"><div class="seg" id="layer"><button data-v="surv" class="on">survival</button><button data-v="phase">cell cycle</button></div>
-        <label style="font-size:13px;color:var(--ink-2)"><input type="checkbox" id="arrows" checked> arrows</label></div>
-      <div class="kv"><div><b id="a-rho">–</b><span>viability ρ</span></div><div><b id="a-cost">–</b><span>OT effect ⟨C,P⟩/ρ</span></div><div><b id="a-it">–</b><span>AA-TI sweeps</span></div></div>
-      <h3 style="margin-top:14px">Mean survival by cell-cycle phase</h3>
-      <canvas id="phasebar" height="120" aria-label="Mean survival by phase"></canvas>
-      <p class="note">Survival has a closed form in the dual: s<sub>i</sub> = exp(−f<sub>i</sub>/τ). Control cells far from every treated cell get a high transport price f<sub>i</sub>, so the model attributes their loss to the drug.</p>
+    <div class="card s6 reveal">
+      <div class="ch"><h3>The dual, on the plane of constant shifts</h3><button class="btn sm" id="lReplay"><svg class="i" style="width:14px;height:14px"><use href="#i-reset"/></svg>Replay</button></div>
+      <div style="position:relative">
+        <canvas class="plot" id="land" data-ratio="0.92" data-min="300" data-max="560"></canvas>
+        <div class="ov" style="right:12px;top:12px;align-items:flex-end">
+          <div class="ovchip"><i style="background:var(--blue)"></i>UOT Sinkhorn <b id="lSk">0</b></div>
+          <div class="ovchip"><i style="background:var(--aqua)"></i>TI-Sinkhorn <b>1</b></div>
+        </div>
+      </div>
+      <div class="legend"><span><i style="background:var(--warm);height:9px;border-radius:3px"></i>steep side ∝ 1/ε</span><span><i style="background:var(--cool);height:9px;border-radius:3px"></i>flat side ∝ 1/τ</span><span>☆ optimum</span></div>
+    </div>
+    <div class="card s6 reveal">
+      <div class="ch"><h3>Live race in your browser <span class="tag">VC-UOT · 60 × 50 cells</span></h3><button class="btn sm dark" id="raceRun"><svg class="i" style="width:14px;height:14px"><use href="#i-play"/></svg>Race</button></div>
+      <canvas class="plot" id="race" data-ratio="0.58" data-min="220" data-max="340"></canvas>
+      <div class="bars" id="raceBars">
+        <div class="bar"><span class="nm"><i style="background:var(--blue)"></i>UOT Sinkhorn</span><span class="tr"><span class="fl" style="background:var(--blue)"></span><span class="pr" title="Prop. 2 prediction"></span></span><span class="v">–</span></div>
+        <div class="bar"><span class="nm"><i style="background:var(--aqua)"></i>TI-Sinkhorn</span><span class="tr"><span class="fl" style="background:var(--aqua)"></span><span class="pr"></span></span><span class="v">–</span></div>
+        <div class="bar"><span class="nm"><i style="background:var(--red)"></i>AA-TI (ours)</span><span class="tr"><span class="fl" style="background:var(--red)"></span><span class="pr"></span></span><span class="v">–</span></div>
+      </div>
+      <div class="legend" style="justify-content:center"><span>sweeps to 10⁻⁸ (log bar)</span><span><i style="width:2px;height:12px;background:var(--ink);opacity:.55"></i>Prop. 2 prediction</span></div>
     </div>
   </div>
 </div></section>
 
-<section id="theory"><div class="wrap">
-  <h2>Three results in one screen</h2>
-  <p class="sub">The optimisation results that support the demo.</p>
-  <div class="theory">
-    <div class="card"><h3>Prop. 1: mass</h3>
-      <p>Symmetric KL-UOT with C ≡ 0 transports</p><div class="math">mass = ρ^((τ+ε)/(2τ+ε)) → √ρ</div>
-      <p>VC-UOT (τ_b = ∞) transports exactly <b>ρ</b>, and the survival scores are <span class="mono">s_i = e^{-f_i/τ}</span> with mean ρ.</p></div>
-    <div class="card"><h3>Prop. 2: the slow mode</h3>
-      <p>If Sinkhorn starts at <span class="mono">f* + t·1</span>, then after k sweeps</p><div class="math">f^k = f* + (λ_a λ_b)^k · t · 1,  λ = τ/(τ+ε)</div>
-      <p>So the iteration count grows like τ/ε, and VC-UOT needs about twice as many sweeps as symmetric UOT. Both effects match the measurements.</p></div>
-    <div class="card"><h3>AA-TI-Sinkhorn</h3>
-      <p>An exact translation step <span class="mono">t* = (log A − log B)/(1/τ_a + 1/τ_b)</span> removes the slow mode. Type-II Anderson extrapolation (memory 5) accelerates the rest, and a residual safeguard keeps every step at least as good as a TI step.</p>
-      <div class="math">sweeps: O(τ/ε) → O(1) in τ</div></div>
+<!-- ───────────── 03 scale ───────────── -->
+<section id="scale" style="--c:var(--blue)"><div class="wrap">
+  <div class="sh reveal">
+    <span class="kick"><span class="n">03</span>Benchmarks &amp; scale</span>
+    <h2>Flat in τ. <em>20 seconds</em> for the whole atlas.</h2>
+    <p class="sub">Measured on real sci-Plex3 and Tahoe-100M problems.</p>
+  </div>
+  <div class="grid">
+    <div class="card s7 reveal">
+      <div class="ch"><h3>Sweeps to 10⁻⁸ as τ grows <span class="tag">ε = 0.01 · 8 problems</span></h3></div>
+      <canvas class="plot" id="sweeps" data-ratio="0.56" data-min="260" data-max="420"></canvas>
+      <div class="legend" id="sweepsLeg"></div>
+    </div>
+    <div class="card s5 reveal">
+      <div class="ch"><h3>AA-TI speed-up, every run <span class="tag">224 runs</span></h3></div>
+      <canvas class="plot" id="swarm" data-ratio="0.86" data-min="260" data-max="420"></canvas>
+      <div class="legend"><span><i class="dot" style="background:var(--muted)"></i>converged</span><span><i class="ring"></i>lower bound</span><span><i style="width:3px;height:12px;background:var(--ink)"></i>median</span></div>
+    </div>
+    <div class="card s7 reveal">
+      <div class="ch"><h3>Tahoe-100M: 50 cancer cell lines</h3><div style="text-align:right"><div class="big" style="color:var(--blue)" data-count="55349">55,349</div><div class="bigsub">problems solved · all converged</div></div></div>
+      <canvas class="plot" id="atlas" data-ratio="0.6" data-min="280" data-max="460"></canvas>
+      <div class="legend" id="atlasLeg"></div>
+    </div>
+    <div class="card s5 reveal">
+      <div class="ch"><h3>Time per problem <span class="tag">GPU · log scale</span></h3></div>
+      <canvas class="plot" id="timing" data-ratio="0.86" data-min="260" data-max="400"></canvas>
+    </div>
   </div>
 </div></section>
 
-<section id="results"><div class="wrap">
-  <h2>Key results from the report</h2>
-  <p class="sub">Real sci-Plex3 and Tahoe-100M instances, 14 solvers. Full details are in the PDF and in <code>experiments/</code>.</p>
-  <div class="figs" id="figs">
-    <figure><img src="assets/fig_convergence.png" alt="Convergence curves" loading="lazy"><figcaption>Convergence of the entropic solvers for three values of ε, and the entropic bias as ε → 0.</figcaption></figure>
-    <figure><img src="assets/fig_uot.png" alt="Unbalanced OT results" loading="lazy"><figcaption>Unbalanced OT: sweeps vs τ, the Prop. 2 prediction against measured counts, and transported mass against viability.</figcaption></figure>
-    <figure><img src="assets/fig_stability.png" alt="Stability and performance profile" loading="lazy"><figcaption>Convergence conditions, linear rate vs. the Franklin–Lorenz bound, the performance profile, and robustness over seeds.</figcaption></figure>
-    <figure><img src="assets/fig_warm_atlas.png" alt="Warm start and atlas" loading="lazy"><figcaption>Shared-source warm starts, a negative result explained by theory, and the atlas-scale run over all of Tahoe-100M.</figcaption></figure>
+<!-- ───────────── 04 biology ───────────── -->
+<section id="biology" style="--c:var(--violet)"><div class="wrap">
+  <div class="sh reveal">
+    <span class="kick"><span class="n">04</span>What it reveals</span>
+    <h2>Survival scores read out <em>drug mechanism</em>, with no labels.</h2>
+    <p class="sub">Each control cell gets a closed-form survival score s<sub>i</sub> = e<sup>−f<sub>i</sub>/τ</sup>.</p>
   </div>
-  <h3 style="margin-top:26px">Reproduce</h3>
-<pre>git clone https://github.com/Anya-RB-Chen/Cell-OT-Solvers && cd Cell-OT-Solvers
+  <div class="grid">
+    <div class="card s8 reveal">
+      <div class="ch" style="align-items:flex-start">
+        <div class="chips" id="dDrugs"></div>
+        <div class="row"><div class="seg" id="dDose"><button data-v="0">0.05 µM</button><button data-v="1">0.5 µM</button><button data-v="2" class="on">5 µM</button></div><button class="iconbtn" id="dPlay" title="Play doses" aria-label="Play doses"><svg class="i"><use href="#i-play"/></svg></button></div>
+      </div>
+      <div style="position:relative">
+        <canvas class="plot" id="dose" data-ratio="0.66" data-min="300" data-max="540"></canvas>
+        <div class="ov" style="left:12px;top:12px"><div class="ovchip">ρ <b id="dRho">–</b></div><div class="ovchip">r<sub>s</sub>(survival, cycle) <b id="dRs">–</b></div></div>
+      </div>
+      <div class="cscale"><svg class="i ic" style="color:var(--red)"><use href="#i-skull"/></svg><span>0.7</span><div class="cbar" id="dBar"></div><span>1.3</span><svg class="i ic" style="color:var(--blue)"><use href="#i-split"/></svg></div>
+    </div>
+    <div class="s4 stack">
+      <div class="card reveal">
+        <div class="ch"><h3>Cell-cycle phase</h3></div>
+        <canvas class="plot" id="phase" data-ratio="0.66" data-min="170" data-max="260"></canvas>
+        <div class="legend"><span><i class="dot" style="background:var(--violet)"></i>G2/M</span><span><i class="dot" style="background:var(--aqua)"></i>S</span><span><i class="dot" style="background:var(--muted)"></i>G1</span></div>
+      </div>
+      <div class="card reveal">
+        <div class="ch"><h3>Sharpens with dose</h3></div>
+        <canvas class="plot" id="rsDose" data-ratio="0.7" data-min="180" data-max="270"></canvas>
+      </div>
+    </div>
+    <div class="card s12 reveal">
+      <div class="ch"><h3>All 379 Tahoe-100M drugs <span class="tag">median over 50 lines · 5 µM</span></h3><span style="font-size:12.5px;color:var(--muted)">hover a dot · click a class</span></div>
+      <canvas class="plot" id="dmap" data-ratio="0.4" data-min="320" data-max="460"></canvas>
+      <div class="legend" id="dmapLeg"></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ───────────── 05 sandbox ───────────── -->
+<section id="sandbox" style="--c:var(--orange)"><div class="wrap">
+  <div class="sh reveal">
+    <span class="kick"><span class="n">05</span>Sandbox</span>
+    <h2>Drag the clouds. <em>Every sweep runs live.</em></h2>
+  </div>
+  <div class="grid">
+    <div class="card s8 reveal">
+      <canvas class="plot" id="pg" data-ratio="0.6" data-min="300" data-max="520" style="cursor:grab;border-radius:14px;background:var(--surface-2)"></canvas>
+      <div class="legend"><span><i class="dot" style="background:var(--orange)"></i>treated</span><span><i class="dot" style="background:var(--red)"></i>dies</span><span><i class="dot" style="background:var(--blue)"></i>divides</span><span><i style="background:var(--blue);opacity:.6"></i>coupling P<sub>ij</sub></span></div>
+    </div>
+    <div class="card s4 reveal">
+      <div class="ctlgrid">
+        <div class="seg" id="pMode" style="display:flex"><button data-v="balanced">Balanced</button><button data-v="sym">Symmetric</button><button data-v="vc" class="on">VC-UOT</button></div>
+        <div class="seg" id="pSolver" style="display:flex"><button data-v="sinkhorn">Sinkhorn</button><button data-v="ti">TI</button><button data-v="aati" class="on">AA-TI</button></div>
+        <div class="slider" style="--c:var(--orange)"><label>ε</label><input id="pEps" type="range" min="-2.5" max="0" step="0.05" value="-1.3"><output id="oEps"></output></div>
+        <div class="slider" style="--c:var(--orange)"><label>τ</label><input id="pTau" type="range" min="-1.5" max="2" step="0.05" value="0"><output id="oTau"></output></div>
+        <div class="slider" style="--c:var(--orange)"><label>ρ</label><input id="pRho" type="range" min="0.2" max="1.6" step="0.05" value="0.5"><output id="oRho"></output></div>
+        <div class="chips" id="pScen"><button class="chip on" data-v="kill">one subtype dies</button><button class="chip" data-v="shift">shift</button><button class="chip" data-v="split">bifurcation</button><button class="chip" data-v="ring">ring</button></div>
+        <div class="row"><button class="btn sm dark" id="pRun"><svg class="i" style="width:14px;height:14px"><use href="#i-play"/></svg>Run</button><button class="btn sm" id="pStep"><svg class="i" style="width:14px;height:14px"><use href="#i-step"/></svg>Step</button><button class="btn sm" id="pReset"><svg class="i" style="width:14px;height:14px"><use href="#i-reset"/></svg>Reset</button></div>
+        <div class="kv"><div><b id="kIt">0</b><span>sweeps</span></div><div><b id="kErr">–</b><span>residual</span></div><div><b id="kMass">–</b><span>mass moved</span></div></div>
+        <canvas class="plot" id="pgConv" data-ratio="0.42" data-min="110" data-max="150"></canvas>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ───────────── 06 figures ───────────── -->
+<section id="paper" style="--c:var(--ink-2)"><div class="wrap">
+  <div class="sh reveal">
+    <span class="kick"><span class="n">06</span>The paper</span>
+    <h2>All six figures.</h2>
+  </div>
+  <div class="gal reveal" id="gal"></div>
+  <div class="card reveal" style="margin-top:16px">
+    <div class="ch"><h3>Reproduce</h3></div>
+    <button class="iconbtn copy" id="copy" title="Copy" aria-label="Copy commands"><svg class="i"><use href="#i-copy"/></svg></button>
+<pre id="repro">git clone https://github.com/Anya-RB-Chen/Cell-OT-Solvers && cd Cell-OT-Solvers
 pip install -r requirements.txt
-python data/build_embeddings.py --dataset sciplex3 && python data/build_embeddings.py --dataset tahoe
+bash download_cache.sh                      # embeddings from the GitHub release
 bash experiments/run_all.sh && python experiments/make_figures.py</pre>
+  </div>
 </div></section>
 
-<footer><div class="wrap">Cell-OT Solvers · Source on <a href="https://github.com/Anya-RB-Chen/Cell-OT-Solvers">GitHub</a>.</div></footer>
+<footer><div class="wrap">
+  <span>Cell-OT Solvers · MIT licence</span>
+  <a href="https://github.com/Anya-RB-Chen/Cell-OT-Solvers">github.com/Anya-RB-Chen/Cell-OT-Solvers</a>
+</div></footer>
+
+<div class="lb" id="lb"><img id="lbImg" alt=""><button class="iconbtn x" id="lbX" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button><button class="iconbtn nav p" id="lbP" aria-label="Previous"><svg class="i"><use href="#i-left"/></svg></button><button class="iconbtn nav n" id="lbN" aria-label="Next"><svg class="i"><use href="#i-right"/></svg></button><div class="lbcap" id="lbCap"></div></div>
 <div class="tip" id="tip"></div>
 
 <script>
 "use strict";
-// ───────────────────────── theme ─────────────────────────
-(function(){
-  const root=document.documentElement;
-  try{const t=localStorage.getItem("cellot-theme"); if(t) root.dataset.theme=t;}catch(e){}
-  document.getElementById("theme").onclick=()=>{
-    const dark = root.dataset.theme ? root.dataset.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    root.dataset.theme = dark ? "light" : "dark";
-    try{localStorage.setItem("cellot-theme",root.dataset.theme);}catch(e){}
-    redrawAll();
-  };
-})();
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-function hexA(hex,a){const h=hex.replace("#","");const n=parseInt(h.length===3?h.split("").map(c=>c+c).join(""):h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
-function setupCanvas(c){const dpr=Math.min(2,window.devicePixelRatio||1);const w=c.clientWidth,h=parseInt(c.getAttribute("height"));c.width=w*dpr;c.height=h*dpr;c.style.height=h+"px";const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);return {ctx,w,h};}
+// ═════════════════════════ utilities ═════════════════════════
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let C = {};
+function readColors(){const g=getComputedStyle(document.documentElement);
+  for(const k of ["bg","surface","surface-2","line","line-2","ink","ink-2","muted","neutral","blue","orange","aqua","yellow","magenta","green","violet","red","warm","cool","plain"]) C[k]=g.getPropertyValue("--"+k).trim();}
+function rgb(h){h=h.replace("#","");const n=parseInt(h.length===3?h.split("").map(c=>c+c).join(""):h,16);return[n>>16&255,n>>8&255,n&255];}
+function rgba(h,a){const[r,g,b]=rgb(h);return`rgba(${r},${g},${b},${a})`;}
+function mixRGB(a,b,t){const A=rgb(a),B=rgb(b);return A.map((v,i)=>Math.round(v+(B[i]-v)*t));}
+function mix(a,b,t){return`rgb(${mixRGB(a,b,t).join(",")})`;}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
 function gauss(r){let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const fmt=n=>n.toLocaleString("en-US");
+function prep(c){
+  const dpr=Math.min(2,window.devicePixelRatio||1), w=c.clientWidth;
+  const h=Math.round(clamp(w*(+c.dataset.ratio||0.6),+c.dataset.min||120,+c.dataset.max||900));
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+  c.style.height=h+"px";
+  const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return{ctx,w,h};
+}
+function pct(arr,q){const s=[...arr].sort((a,b)=>a-b);return s[clamp(Math.floor(q/100*(s.length-1)),0,s.length-1)];}
+// equal-aspect fit of 2-D points into a w×h box (robust to outliers)
+function fitXY(pts,w,h,pad=14,lo=0.5,hi=99.5){
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const x0=pct(xs,lo),x1=pct(xs,hi),y0=pct(ys,lo),y1=pct(ys,hi);
+  const k=Math.min((w-2*pad)/(x1-x0),(h-2*pad)/(y1-y0));const ox=(w-k*(x1-x0))/2,oy=(h-k*(y1-y0))/2;
+  return{X:x=>ox+(x-x0)*k,Y:y=>h-oy-(y-y0)*k,k};
+}
+// axes with gridlines; returns scales
+function axes(ctx,box,o){
+  const L=v=>Math.log10(v);
+  const sx=o.xlog?v=>box.l+box.w*(L(v)-L(o.xd[0]))/(L(o.xd[1])-L(o.xd[0])):v=>box.l+box.w*(v-o.xd[0])/(o.xd[1]-o.xd[0]);
+  const sy=o.ylog?v=>box.t+box.h*(1-(L(v)-L(o.yd[0]))/(L(o.yd[1])-L(o.yd[0]))):v=>box.t+box.h*(1-(v-o.yd[0])/(o.yd[1]-o.yd[0]));
+  ctx.save();ctx.font="11px 'JetBrains Mono',monospace";ctx.lineWidth=1;
+  ctx.strokeStyle=C.line;ctx.fillStyle=C.muted;
+  (o.yt||[]).forEach(v=>{const y=Math.round(sy(v))+.5;ctx.beginPath();ctx.moveTo(box.l,y);ctx.lineTo(box.l+box.w,y);ctx.stroke();ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(o.yf?o.yf(v):v,box.l-7,y);});
+  (o.xt||[]).forEach(v=>{const x=Math.round(sx(v))+.5;if(o.xgrid){ctx.beginPath();ctx.moveTo(x,box.t);ctx.lineTo(x,box.t+box.h);ctx.stroke();}ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(o.xf?o.xf(v):v,x,box.t+box.h+7);});
+  ctx.font="12px Inter,sans-serif";ctx.fillStyle=C["ink-2"];
+  if(o.xl){ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText(o.xl,box.l+box.w/2,box.t+box.h+(o.xlOff||40));}
+  if(o.yl){ctx.save();ctx.translate(box.l-(o.ylOff||44),box.t+box.h/2);ctx.rotate(-Math.PI/2);ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(o.yl,0,0);ctx.restore();}
+  ctx.restore();return{X:sx,Y:sy};
+}
+const sup=e=>"10"+String(e).split("").map(c=>"⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".indexOf(c)]).join("");
+function star(ctx,x,y,r,fill,stroke,lw=1.5){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.45:r;ctx.lineTo(x+rr*Math.cos(a),y+rr*Math.sin(a));}ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();}}
+function marker(ctx,kind,x,y,r,fill,stroke,hollow){
+  ctx.beginPath();
+  if(kind==="o")ctx.arc(x,y,r,0,7);
+  else if(kind==="^"){ctx.moveTo(x,y-r*1.15);ctx.lineTo(x+r,y+r*.75);ctx.lineTo(x-r,y+r*.75);ctx.closePath();}
+  else if(kind==="s")ctx.rect(x-r*.85,y-r*.85,r*1.7,r*1.7);
+  else if(kind==="+"){ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.strokeStyle=fill;ctx.lineWidth=2.2;ctx.stroke();return;}
+  else if(kind==="*"){star(ctx,x,y,r*1.5,hollow?C.surface:fill,hollow?fill:C.surface,hollow?1.4:1);return;}
+  if(hollow){ctx.fillStyle=C.surface;ctx.fill();ctx.strokeStyle=fill;ctx.lineWidth=1.4;ctx.stroke();}
+  else{ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke||C.surface;ctx.lineWidth=1;ctx.stroke();}
+}
+// diverging survival colour (s/rho): red = depleted, neutral, blue = spared
+function survRGB(r,span=0.3){const t=clamp(Math.log(Math.max(r,1e-6))/Math.log(1+span),-1,1);return t<0?mixRGB(C.neutral,C.red,-t):mixRGB(C.neutral,C.blue,t);}
+// tooltip
+const tip=$("#tip");
+function showTip(html,x,y){tip.innerHTML=html;tip.style.opacity=1;const r=tip.getBoundingClientRect();let L=x+14,T=y+14;if(L+r.width>innerWidth-8)L=x-r.width-14;if(T+r.height>innerHeight-8)T=y-r.height-14;tip.style.left=L+"px";tip.style.top=T+"px";}
+function hideTip(){tip.style.opacity=0;}
+function hover(c,fn){c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();const h=fn(e.clientX-r.left,e.clientY-r.top);h?showTip(h,e.clientX,e.clientY):hideTip();});c.addEventListener("pointerleave",hideTip);}
+function seg(id,cb){$$(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{$$(`#${id} button`).forEach(x=>x.classList.remove("on"));b.classList.add("on");cb&&cb(b.dataset.v);}));}
+const segVal=id=>$(`#${id} .on`).dataset.v;
+function fillRange(el){const p=(el.value-el.min)/(el.max-el.min)*100;el.style.setProperty("--p",p+"%");}
+$$("input[type=range]").forEach(el=>{fillRange(el);el.addEventListener("input",()=>fillRange(el));});
+// run fn while element is on screen
+function whenVisible(el,on,off){new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?on():off&&off()),{rootMargin:"80px"}).observe(el);}
+const redrawers=[];
+function onRedraw(f){redrawers.push(f);}
+function redrawAll(){readColors();redrawers.forEach(f=>{try{f();}catch(e){console.error(e);}});}
 
-// ───────────────────────── OT core (log domain) ─────────────────────────
-// a: n, b: m (b sums to rho), C: n*m row-major. tau = [ta, tb] (Infinity allowed). Balanced: ta=tb=Infinity.
-function lse(arr){let mx=-Infinity;for(const v of arr) if(v>mx) mx=v; if(mx===-Infinity) return -Infinity; let s=0; for(const v of arr) s+=Math.exp(v-mx); return mx+Math.log(s);}
-function makeOT(C,n,m,a,b,eps,ta,tb){
-  const la=a.map(Math.log), lb=b.map(Math.log);
-  const lamA=isFinite(ta)?ta/(ta+eps):1, lamB=isFinite(tb)?tb/(tb+eps):1;
-  const balanced=!isFinite(ta)&&!isFinite(tb);
-  const tmpN=new Float64Array(n), tmpM=new Float64Array(m);
-  function col(f){const g=new Float64Array(m);for(let j=0;j<m;j++){let mx=-Infinity;for(let i=0;i<n;i++){const v=(f[i]-C[i*m+j])/eps+la[i];tmpN[i]=v;if(v>mx)mx=v;}let s=0;for(let i=0;i<n;i++)s+=Math.exp(tmpN[i]-mx);g[j]=-lamB*eps*(mx+Math.log(s));}return g;}
-  function row(g){const f=new Float64Array(n);for(let i=0;i<n;i++){let mx=-Infinity;for(let j=0;j<m;j++){const v=(g[j]-C[i*m+j])/eps+lb[j];tmpM[j]=v;if(v>mx)mx=v;}let s=0;for(let j=0;j<m;j++)s+=Math.exp(tmpM[j]-mx);f[i]=-lamA*eps*(mx+Math.log(s));}return f;}
-  function shift(f,g){
-    const A=isFinite(ta)?lse(Array.from(f,(v,i)=>la[i]-v/ta)):lse(la);
-    const B=isFinite(tb)?lse(Array.from(g,(v,j)=>lb[j]-v/tb)):lse(lb);
-    const t=(A-B)/((isFinite(ta)?1/ta:0)+(isFinite(tb)?1/tb:0));
-    for(let i=0;i<n;i++)f[i]+=t; for(let j=0;j<m;j++)g[j]-=t;
-  }
-  function T(f,translate){
-    let g=col(f); f=Float64Array.from(f);
-    if(translate&&!balanced) shift(f,g);
-    let fn=row(g), gn=col(fn);
-    if(translate&&!balanced) shift(fn,gn);
-    return [fn,gn];
-  }
-  function plan(f,g){const P=new Float64Array(n*m);for(let i=0;i<n;i++)for(let j=0;j<m;j++)P[i*m+j]=Math.exp((f[i]+g[j]-C[i*m+j])/eps+la[i]+lb[j]);return P;}
+// ═════════════════════════ theme, nav, reveal, counters ═════════════════════════
+(function(){
+  const root=document.documentElement, btn=$("#theme");
+  const isDark=()=>root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+  const icon=()=>btn.querySelector("use").setAttribute("href",isDark()?"#i-sun":"#i-moon");
+  try{const t=localStorage.getItem("cellot-theme");if(t)root.dataset.theme=t;}catch(e){}
+  icon();
+  btn.onclick=()=>{root.dataset.theme=isDark()?"light":"dark";try{localStorage.setItem("cellot-theme",root.dataset.theme);}catch(e){}icon();redrawAll();};
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{icon();redrawAll();});
+  addEventListener("scroll",()=>$("#nav").classList.toggle("scrolled",scrollY>10),{passive:true});
+  const links=$$("#links a");
+  const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id));}),{rootMargin:"-45% 0px -50% 0px"});
+  $$("section").forEach(s=>so.observe(s));
+  const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");ro.unobserve(e.target);}}),{rootMargin:"0px 0px -8% 0px"});
+  $$(".reveal").forEach(el=>ro.observe(el));
+  const co=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;co.unobserve(e.target);const el=e.target,to=+el.dataset.count,suf=el.dataset.suffix||"";if(REDUCED){el.textContent=fmt(to)+suf;return;}const t0=performance.now();
+    (function f(t){const p=clamp((t-t0)/1400,0,1);el.textContent=fmt(Math.round(to*ease(p)))+suf;if(p<1)requestAnimationFrame(f);})(t0);}),{threshold:.6});
+  $$("[data-count]").forEach(el=>co.observe(el));
+})();
+readColors();
+
+// ═════════════════════════ OT core (log domain), shared by race + sandbox ═════════════════════════
+function lse(arr){let mx=-Infinity;for(const v of arr)if(v>mx)mx=v;if(mx===-Infinity)return-Infinity;let s=0;for(const v of arr)s+=Math.exp(v-mx);return mx+Math.log(s);}
+function makeOT(C_,n,m,a,b,eps,ta,tb){
+  const la=a.map(Math.log),lb=b.map(Math.log);
+  const lamA=isFinite(ta)?ta/(ta+eps):1,lamB=isFinite(tb)?tb/(tb+eps):1,balanced=!isFinite(ta)&&!isFinite(tb);
+  const tmpN=new Float64Array(n),tmpM=new Float64Array(m);
+  function col(f){const g=new Float64Array(m);for(let j=0;j<m;j++){let mx=-Infinity;for(let i=0;i<n;i++){const v=(f[i]-C_[i*m+j])/eps+la[i];tmpN[i]=v;if(v>mx)mx=v;}let s=0;for(let i=0;i<n;i++)s+=Math.exp(tmpN[i]-mx);g[j]=-lamB*eps*(mx+Math.log(s));}return g;}
+  function row(g){const f=new Float64Array(n);for(let i=0;i<n;i++){let mx=-Infinity;for(let j=0;j<m;j++){const v=(g[j]-C_[i*m+j])/eps+lb[j];tmpM[j]=v;if(v>mx)mx=v;}let s=0;for(let j=0;j<m;j++)s+=Math.exp(tmpM[j]-mx);f[i]=-lamA*eps*(mx+Math.log(s));}return f;}
+  function shift(f,g){const A=isFinite(ta)?lse(Array.from(f,(v,i)=>la[i]-v/ta)):lse(la);const B=isFinite(tb)?lse(Array.from(g,(v,j)=>lb[j]-v/tb)):lse(lb);
+    const t=(A-B)/((isFinite(ta)?1/ta:0)+(isFinite(tb)?1/tb:0));for(let i=0;i<n;i++)f[i]+=t;for(let j=0;j<m;j++)g[j]-=t;}
+  function T(f,translate){let g=col(f);f=Float64Array.from(f);if(translate&&!balanced)shift(f,g);let fn=row(g),gn=col(fn);if(translate&&!balanced)shift(fn,gn);return[fn,gn];}
+  function plan(f,g){const P=new Float64Array(n*m);for(let i=0;i<n;i++)for(let j=0;j<m;j++)P[i*m+j]=Math.exp((f[i]+g[j]-C_[i*m+j])/eps+la[i]+lb[j]);return P;}
   function residual(f,fn){if(balanced){let e=0;for(let i=0;i<n;i++)e+=Math.abs(a[i]*Math.expm1((f[i]-fn[i])/eps));return e;}let e=0;for(let i=0;i<n;i++)e=Math.max(e,Math.abs(fn[i]-f[i]));return e;}
-  return {T,plan,residual,balanced};
+  return{T,plan,residual,balanced};
 }
-// iterator over sweeps: kind in sinkhorn | ti | aati
+function solveLin(A,b){const n=b.length;const M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c]||1e-300;for(let r=c+1;r<n;r++){const f=M[r][c]/d;for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k];}}const x=new Array(n).fill(0);for(let r=n-1;r>=0;r--){let s=M[r][n];for(let k=r+1;k<n;k++)s-=M[r][k]*x[k];x[r]=s/(M[r][r]||1e-300);}return x;}
+// sweep iterator: kind = sinkhorn | ti | aati (Anderson type II, memory 5, residual safeguard)
 function solverIter(ot,n,kind){
-  let f=new Float64Array(n), g=null, k=0, Fs=[], Rs=[], prevErr=Infinity, prevT=null, M=5;
-  const translate = kind!=="sinkhorn";
-  return {
-    step(){
-      k++; const [Tf,gg]=ot.T(f,translate); const err=ot.residual(f,Tf); g=gg;
-      if(kind!=="aati"){f=Tf; return {k,err,f,g};}
-      if(err>prevErr&&prevT){Fs=[];Rs=[];f=prevT;prevErr=Infinity;return {k,err,f,g};}
-      prevErr=err; prevT=Tf; const r=Tf.map((v,i)=>v-f[i]); Fs.push(Tf); Rs.push(r);
-      if(Rs.length>M+1){Fs.shift();Rs.shift();}
-      if(Rs.length===1){f=Tf;return {k,err,f,g};}
-      const p=Rs.length-1, dR=[], dF=[];
-      for(let q=0;q<p;q++){dR.push(Rs[q+1].map((v,i)=>v-Rs[q][i])); dF.push(Fs[q+1].map((v,i)=>v-Fs[q][i]));}
-      const A=[],rhs=[]; let tr=0;
-      for(let x=0;x<p;x++){A.push([]);for(let y=0;y<p;y++){let s=0;for(let i=0;i<n;i++)s+=dR[x][i]*dR[y][i];A[x].push(s);} tr+=A[x][x]; let s=0;for(let i=0;i<n;i++)s+=dR[x][i]*r[i];rhs.push(s);}
-      for(let x=0;x<p;x++)A[x][x]+=1e-10*tr+1e-300;
-      const gam=solve(A,rhs); const fn=Float64Array.from(Tf);
-      for(let q=0;q<p;q++)for(let i=0;i<n;i++)fn[i]-=gam[q]*dF[q][i];
-      f=fn; return {k,err,f,g};
-    },
-    get f(){return f}, get g(){return g}
-  };
+  let f=new Float64Array(n),g=null,k=0,Fs=[],Rs=[],prevErr=Infinity,prevT=null;const M=5,translate=kind!=="sinkhorn";
+  return{step(){
+    k++;const[Tf,gg]=ot.T(f,translate);const err=ot.residual(f,Tf);g=gg;
+    if(kind!=="aati"){f=Tf;return{k,err,f,g};}
+    if(err>prevErr&&prevT){Fs=[];Rs=[];f=prevT;prevErr=Infinity;return{k,err,f,g};}
+    prevErr=err;prevT=Tf;const r=Tf.map((v,i)=>v-f[i]);Fs.push(Tf);Rs.push(r);
+    if(Rs.length>M+1){Fs.shift();Rs.shift();}
+    if(Rs.length===1){f=Tf;return{k,err,f,g};}
+    const p=Rs.length-1,dR=[],dF=[];
+    for(let q=0;q<p;q++){dR.push(Rs[q+1].map((v,i)=>v-Rs[q][i]));dF.push(Fs[q+1].map((v,i)=>v-Fs[q][i]));}
+    const A=[],rhs=[];let tr=0;
+    for(let x=0;x<p;x++){A.push([]);for(let y=0;y<p;y++){let s=0;for(let i=0;i<n;i++)s+=dR[x][i]*dR[y][i];A[x].push(s);}tr+=A[x][x];let s=0;for(let i=0;i<n;i++)s+=dR[x][i]*r[i];rhs.push(s);}
+    for(let x=0;x<p;x++)A[x][x]+=1e-10*tr+1e-300;
+    const gam=solveLin(A,rhs),fn=Float64Array.from(Tf);for(let q=0;q<p;q++)for(let i=0;i<n;i++)fn[i]-=gam[q]*dF[q][i];
+    f=fn;return{k,err,f,g};
+  },get f(){return f},get g(){return g}};
 }
-function solve(A,b){const n=b.length;const M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c]||1e-300;for(let r=c+1;r<n;r++){const f=M[r][c]/d;for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k];}}const x=new Array(n).fill(0);for(let r=n-1;r>=0;r--){let s=M[r][n];for(let k=r+1;k<n;k++)s-=M[r][k]*x[k];x[r]=s/(M[r][r]||1e-300);}return x;}
+function convPlot(c,series,opt={}){
+  const{ctx,w,h}=prep(c);const box={l:44,t:8,w:w-54,h:h-34};
+  const all=series.flatMap(s=>s.h);
+  if(!all.length){ctx.fillStyle=C.muted;ctx.font="12.5px Inter";ctx.textAlign="center";ctx.fillText(opt.empty||"press ▶",w/2,h/2);return;}
+  const K=Math.max(10,opt.xmax||0,...series.map(s=>s.h.length));const lo=Math.max(1e-12,Math.min(...all)),hi=Math.max(...all,1);
+  const e0=Math.floor(Math.log10(lo)),e1=Math.ceil(Math.log10(hi));const step=Math.max(1,Math.ceil((e1-e0)/4));
+  const yt=[];for(let e=e1;e>=e0;e-=step)yt.push(Math.pow(10,e));const xt=[];for(let p=0;Math.pow(10,p)<=K;p++)xt.push(Math.pow(10,p));
+  const{X,Y}=axes(ctx,box,{xd:[1,K],yd:[Math.pow(10,e0),Math.pow(10,e1)],xlog:1,ylog:1,yt,xt,xgrid:1,yf:v=>sup(Math.round(Math.log10(v))),xf:v=>v>=1000?(v/1000)+"k":v});
+  for(const s of series){if(!s.h.length)continue;ctx.strokeStyle=s.c;ctx.lineWidth=s.w||2.2;ctx.lineJoin="round";ctx.beginPath();let px=-1;
+    s.h.forEach((v,i)=>{const x=X(i+1);if(x-px<0.6&&i<s.h.length-1)return;px=x;const y=Y(clamp(v,Math.pow(10,e0),1e9));i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+    if(s.done){const x=X(s.h.length),y=Y(clamp(s.h[s.h.length-1],Math.pow(10,e0),1e9));ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fillStyle=s.c;ctx.fill();ctx.strokeStyle=C.surface;ctx.lineWidth=1.5;ctx.stroke();}}
+}
 
-// ───────────────────────── playground ─────────────────────────
-const PG={src:[],trt:[],killMask:[],n:70,m:60,state:null,running:false,hist:[],drag:null,P:null,surv:null};
-function scenario(name){
-  const r=rng(7), src=[], trt=[];
-  for(let i=0;i<PG.n;i++){const c=i<PG.n*0.55?[-0.55,0.25]:[-0.45,-0.35]; src.push([c[0]+0.13*gauss(r),c[1]+0.13*gauss(r)]);}
-  for(let j=0;j<PG.m;j++){
-    let p;
-    if(name==="kill") p=[0.5+0.14*gauss(r),0.2+0.12*gauss(r)];
-    else if(name==="shift") p=[0.5+0.15*gauss(r),(j<PG.m*0.55?0.25:-0.35)+0.12*gauss(r)];
-    else if(name==="split") p=j%2?[0.55+0.1*gauss(r),0.5+0.08*gauss(r)]:[0.55+0.1*gauss(r),-0.5+0.08*gauss(r)];
-    else {const th=2*Math.PI*r(); p=[0.5+0.35*Math.cos(th)+0.03*gauss(r),0.35*Math.sin(th)+0.03*gauss(r)];}
-    trt.push(p);
+// ═════════════════════════ data ═════════════════════════
+const DATA={};
+async function loadJSON(name){try{const r=await fetch("assets/"+name);if(!r.ok)throw 0;return await r.json();}catch(e){return null;}}
+function failed(id){const c=document.getElementById(id);if(!c)return;const d=document.createElement("div");d.className="err";d.textContent="Data not available (open the page through a web server).";c.replaceWith(d);}
+
+// ═════════════════════════ hero: live transport on real cells ═════════════════════════
+const HERO={t0:0,run:false};
+function heroInit(D){
+  const d=D.drugs.Dinaciclib,ctrl=D.control.xy,s=d.vc.out,bary=d.vc.bary,r=rng(11);
+  const surv=s.map(v=>r()<v);
+  $("#heroRho").textContent=Math.round((1-d.rho)*100)+"% die";
+  const parts=[];surv.forEach((ok,i)=>{if(ok)for(let k=0;k<2;k++)parts.push({i,p:r(),sp:0.0025+0.003*r(),bend:(r()-.5)*0.7});});
+  Object.assign(HERO,{d,ctrl,surv,bary,parts,dieAt:ctrl.map(()=>0.15+0.85*r())});
+  const c=$("#hero");
+  function draw(t){
+    const dpr=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;
+    if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+    const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+    const F=fitXY(ctrl.concat(d.xy),w,h,26,0.3,99.7);const P=p=>[F.X(p[0]),F.Y(p[1])];
+    const el=REDUCED?99:(t-HERO.t0)/1000, death=clamp((el-0.8)/1.6,0,1), flow=clamp((el-2.2)/1,0,1);
+    // paths (faint) and particles
+    const path=(i,b)=>{const a=P(ctrl[i]),z=P(bary[i]),mx=(a[0]+z[0])/2,my=(a[1]+z[1])/2,dx=z[0]-a[0],dy=z[1]-a[1];return[a,[mx-dy*b,my+dx*b],z];};
+    if(flow>0){ctx.lineWidth=1;ctx.strokeStyle=rgba(C.blue,0.10*flow);
+      HERO.parts.forEach((q,k)=>{if(k%2)return;const[a,m,z]=path(q.i,q.bend);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(m[0],m[1],z[0],z[1]);ctx.stroke();});}
+    // treated cells
+    d.xy.forEach(p=>{const[x,y]=P(p);ctx.beginPath();ctx.arc(x,y,3.2,0,7);ctx.fillStyle=rgba(C.orange,0.85);ctx.fill();});
+    // control cells
+    ctrl.forEach((p,i)=>{const[x,y]=P(p);let a=1;if(!surv[i])a=1-clamp((death-HERO.dieAt[i]*0.6)/0.4,0,1);
+      ctx.beginPath();ctx.arc(x,y,3.3,0,7);
+      if(a>0.02){ctx.fillStyle=rgba(C.blue,a);ctx.fill();}
+      ctx.strokeStyle=a>0.5?rgba(C.surface,0.9):rgba(C.muted,0.75);ctx.lineWidth=1;ctx.stroke();});
+    if(flow>0)HERO.parts.forEach(q=>{if(!REDUCED)q.p=(q.p+q.sp)%1;const[a,m,z]=path(q.i,q.bend);
+      for(let k=0;k<4;k++){const u=q.p-k*0.018;if(u<0)continue;const x=(1-u)*(1-u)*a[0]+2*(1-u)*u*m[0]+u*u*z[0],y=(1-u)*(1-u)*a[1]+2*(1-u)*u*m[1]+u*u*z[1];
+        ctx.beginPath();ctx.arc(x,y,2.2-k*0.4,0,7);ctx.fillStyle=rgba(C.blue,(0.95-k*0.22)*flow*Math.sin(Math.PI*u)**0.4);ctx.fill();}});
+    if(HERO.run&&!REDUCED)requestAnimationFrame(draw);
   }
+  HERO.draw=draw;
+  whenVisible($("#heroVis"),()=>{if(!HERO.run){HERO.run=true;if(!HERO.t0)HERO.t0=performance.now();requestAnimationFrame(draw);}},()=>HERO.run=false);
+  onRedraw(()=>{if(!HERO.run)draw(performance.now());});
+}
+
+// ═════════════════════════ 01 model ═════════════════════════
+const MOD={key:"vc",from:null,t:1};
+function modelInit(D){
+  const d=D.drugs.Dinaciclib,ctrl=D.control.xy,r=rng(5),u=ctrl.map(()=>r()),c=$("#mCanvas");
+  const state=k=>({out:d[k].out,inn:d[k].in,bary:d[k].bary,mass:d[k].mass});
+  function cellState(k){const S=state(k);return{fill:S.out.map((s,i)=>u[i]<s?1:0),size:S.inn.map(v=>Math.sqrt(clamp(v,0.3,9))),bary:S.bary,mass:S.mass};}
+  const ST={bal:cellState("bal"),sym:cellState("sym"),vc:cellState("vc")};
+  let cur=ST.vc,prev=ST.vc,t=1;
+  function draw(){
+    const{ctx,w,h}=prep(c);const F=fitXY(ctrl.concat(d.xy),w,h,16,0.3,99.7);
+    const e=ease(t);const fill=i=>lerp(prev.fill[i],cur.fill[i],e),size=j=>lerp(prev.size[j],cur.size[j],e);
+    // transport lines from survivors
+    ctx.lineWidth=1;let n=0;
+    ctrl.forEach((p,i)=>{const f=fill(i);if(f<0.5||(i*7)%(cur===ST.bal?3:1))return;if(n++>90)return;
+      const b=[lerp(prev.bary[i][0],cur.bary[i][0],e),lerp(prev.bary[i][1],cur.bary[i][1],e)];const ax=F.X(p[0]),ay=F.Y(p[1]),bx=F.X(b[0]),by=F.Y(b[1]);
+      ctx.strokeStyle=rgba(C.blue,0.28*f);ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo((ax+bx)/2-(by-ay)*0.22,(ay+by)/2+(bx-ax)*0.22,bx,by);ctx.stroke();});
+    // treated cells, sized by assigned mass (1× = correct)
+    const big=Math.max(2.6,F.k*0.02);
+    d.xy.forEach((p,j)=>{const rr=big*size(j);ctx.beginPath();ctx.arc(F.X(p[0]),F.Y(p[1]),rr,0,7);ctx.fillStyle=rgba(C.orange,0.55);ctx.fill();ctx.strokeStyle=rgba(C.surface,0.9);ctx.lineWidth=0.8;ctx.stroke();});
+    // control cells: ring = died, filled = survived
+    ctrl.forEach((p,i)=>{const f=fill(i);ctx.beginPath();ctx.arc(F.X(p[0]),F.Y(p[1]),3.6,0,7);
+      if(f>0.02){ctx.fillStyle=rgba(C.blue,f);ctx.fill();}ctx.strokeStyle=f>0.5?C.surface:C.muted;ctx.lineWidth=1.1;ctx.stroke();});
+  }
+  function gauge(){
+    const S=state(MOD.key),rho=d.rho,scale=Math.max(1.05,S.mass*1.1);
+    const ok=Math.abs(S.mass-rho)/rho<0.02;
+    $("#gFill").style.width=(S.mass/scale*100)+"%";$("#gFill").style.background=ok?C.red:rgba(C.blue,0.55);
+    $("#gTick").style.left=`calc(${rho/scale*100}% - 1.5px)`;
+    $("#gMass").textContent=S.mass.toFixed(2);$("#gRho").textContent=rho.toFixed(2);
+    const inn=S.inn.reduce((a,b)=>a+b,0)/S.inn.length;$("#gScale").textContent=inn.toFixed(1)+"×";
+    const v=$("#gVerdict");v.style.background=ok?C.aqua:C.red;v.querySelector("use").setAttribute("href",ok?"#i-check":"#i-x");
+  }
+  seg("mModel",k=>{prev={fill:ctrl.map((_,i)=>lerp(prev.fill[i],cur.fill[i],ease(t))),size:d.xy.map((_,j)=>lerp(prev.size[j],cur.size[j],ease(t))),bary:ctrl.map((_,i)=>[lerp(prev.bary[i][0],cur.bary[i][0],ease(t)),lerp(prev.bary[i][1],cur.bary[i][1],ease(t))])};
+    cur=ST[k];MOD.key=k;t=REDUCED?1:0;gauge();const t0=performance.now();(function f(n){t=REDUCED?1:clamp((n-t0)/700,0,1);draw();if(t<1)requestAnimationFrame(f);})(t0);});
+  draw();gauge();onRedraw(()=>{draw();gauge();});
+}
+function massInit(M){
+  const c=$("#massCanvas");let box,S;
+  function draw(){
+    const{ctx,w,h}=prep(c);box={l:40,t:10,w:w-52,h:h-52};
+    S=axes(ctx,box,{xd:[0.1,1.8],yd:[0,1.8],xt:[0.5,1,1.5],yt:[0,0.5,1,1.5],xgrid:1,xl:"measured viability ρ",yl:"mass moved",xlOff:44,ylOff:36});
+    const{X,Y}=S;
+    const line=(f,col,lw,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.beginPath();for(let x=0.1;x<=1.8;x+=0.02){const y=f(x);x===0.1?ctx.moveTo(X(x),Y(y)):ctx.lineTo(X(x),Y(y));}ctx.stroke();ctx.setLineDash([]);};
+    line(()=>1,C.muted,2.5);line(x=>x,rgba(C.red,0.7),1.3,[5,4]);line(x=>Math.pow(x,1.05/2.05),rgba(C.blue,0.8),1.3,[2,3]);
+    M.symmetric.forEach(([r,m])=>{ctx.beginPath();ctx.arc(X(r),Y(m),2.6,0,7);ctx.fillStyle=rgba(C.blue,0.5);ctx.fill();});
+    M.semi.forEach(([r,m])=>{marker(ctx,"^",X(r),Y(m),2.8,rgba(C.red,0.6),"transparent");});
+    ctx.font="600 12px Inter";ctx.fillStyle=C.red;ctx.textAlign="left";ctx.fillText("= ρ",X(1.42),Y(1.6));
+    ctx.fillStyle=C.blue;ctx.fillText("√ρ",X(1.62),Y(1.33)-6);ctx.fillStyle=C.muted;ctx.fillText("1",X(0.14),Y(1)-8);
+  }
+  draw();onRedraw(draw);
+  hover(c,(x,y)=>{if(!S)return null;let best=null,bd=60;for(const k of["semi","symmetric"])M[k].forEach(([r,m])=>{const d=(S.X(r)-x)**2+(S.Y(m)-y)**2;if(d<bd){bd=d;best=[k,r,m];}});
+    return best&&`<b>${best[0]==="semi"?"VC-UOT":"symmetric UOT"}</b><br><span class="m">ρ ${best[1].toFixed(2)} → mass ${best[2].toFixed(2)}</span>`;});
+}
+
+// ═════════════════════════ 02 dual landscape + race ═════════════════════════
+const EPS=0.05,U0=1.75,V0=-0.7,DOM={u:[-0.45,2.05],v:[-2.05,0.45]};
+const ratio=()=>Math.pow(10,+$("#ratio").value);
+const LAND={k:0,K:0,anim:null};
+function gap(u,v,tau){const z=(u+v)/EPS;return tau*Math.expm1(-u/tau)-v+EPS*(z>60?Math.exp(60):Math.expm1(z));}
+function landDraw(){
+  const c=$("#land"),{ctx,w,h}=prep(c);const tau=ratio()*EPS,lam=tau/(tau+EPS);
+  const box={l:44,t:10,w:w-56,h:h-52};
+  const X=u=>box.l+box.w*(u-DOM.u[0])/(DOM.u[1]-DOM.u[0]),Y=v=>box.t+box.h*(1-(v-DOM.v[0])/(DOM.v[1]-DOM.v[0]));
+  // shaded field
+  if(!LAND.img||LAND.imgKey!==`${tau}|${w}|${h}|${C.warm}`){
+    const W=Math.round(box.w/2),H=Math.round(box.h/2),off=document.createElement("canvas");off.width=W;off.height=H;
+    const o=off.getContext("2d"),im=o.createImageData(W,H),P=rgb(C.plain),Wm=rgb(C.warm),Cl=rgb(C.cool);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=DOM.u[0]+(x+.5)/W*(DOM.u[1]-DOM.u[0]),v=DOM.v[1]-(y+.5)/H*(DOM.v[1]-DOM.v[0]);
+      const gv=Math.max(0,gap(u,v,tau)),t=Math.pow(clamp(Math.log10(1+gv/0.002)/6.5,0,1),0.85),T=u+v>0?Wm:Cl,k=4*(y*W+x);
+      im.data[k]=P[0]+(T[0]-P[0])*t;im.data[k+1]=P[1]+(T[1]-P[1])*t;im.data[k+2]=P[2]+(T[2]-P[2])*t;im.data[k+3]=255;}
+    o.putImageData(im,0,0);
+    // contours (marching squares on a coarse grid)
+    const N=140,G=[];for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=DOM.u[0]+i/N*(DOM.u[1]-DOM.u[0]),v=DOM.v[1]-j/N*(DOM.v[1]-DOM.v[0]);G.push(Math.log10(Math.max(1e-9,gap(u,v,tau))));}
+    o.strokeStyle="rgba(255,255,255,.55)";o.lineWidth=0.6;
+    for(const L of[-2,-1.5,-1,-0.5,0,0.5,1,1.5,2,3,4]){o.beginPath();
+      for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=G[j*(N+1)+i],b=G[j*(N+1)+i+1],cc=G[(j+1)*(N+1)+i+1],d=G[(j+1)*(N+1)+i];
+        const pts=[];const e=(p,q,x0,y0,x1,y1)=>{if((p<L)!==(q<L)){const s=(L-p)/(q-p);pts.push([(x0+(x1-x0)*s)/N*W,(y0+(y1-y0)*s)/N*H]);}};
+        e(a,b,i,j,i+1,j);e(b,cc,i+1,j,i+1,j+1);e(d,cc,i,j+1,i+1,j+1);e(a,d,i,j,i,j+1);
+        for(let q=0;q+1<pts.length;q+=2){o.moveTo(pts[q][0],pts[q][1]);o.lineTo(pts[q+1][0],pts[q+1][1]);}}
+      o.stroke();}
+    LAND.img=off;LAND.imgKey=`${tau}|${w}|${h}|${C.warm}`;
+  }
+  ctx.save();ctx.beginPath();ctx.roundRect(box.l,box.t,box.w,box.h,10);ctx.clip();ctx.imageSmoothingEnabled=true;ctx.drawImage(LAND.img,box.l,box.t,box.w,box.h);
+  // valley u + v = 0
+  ctx.setLineDash([4,4]);ctx.strokeStyle=rgba(C.ink,0.35);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(DOM.u[0]),Y(-DOM.u[0]));ctx.lineTo(X(2.05),Y(-2.05));ctx.stroke();ctx.setLineDash([]);
+  // TI-Sinkhorn: one g-step down to the valley, then the exact translation step to the optimum
+  const tiP=clamp((LAND.p==null?1:LAND.p)*3.5,0,1);
+  ctx.strokeStyle=C.surface;ctx.lineWidth=8;ctx.lineCap="round";const tiPath=()=>{ctx.beginPath();ctx.moveTo(X(U0),Y(V0));ctx.lineTo(X(U0),Y(-U0));ctx.bezierCurveTo(X(0.6),Y(-2.0),X(-0.02),Y(-1.2),X(0),Y(-0.06));};
+  ctx.setLineDash([2000]);ctx.lineDashOffset=2000*(1-tiP);
+  tiPath();ctx.stroke();ctx.strokeStyle=C.aqua;ctx.lineWidth=4.5;tiPath();ctx.stroke();ctx.setLineDash([]);
+  // Sinkhorn staircase: v <- -u (g-step), u <- lambda u (f-step)
+  const pts=[[U0,V0]];let u=U0;const kmax=Math.min(LAND.k,LAND.K);
+  let lastX=-9,lastY=-9;for(let k=0;k<kmax;k++){pts.push([u,-u]);u*=lam;pts.push([u,-u/lam]);}
+  ctx.strokeStyle=C.surface;ctx.lineWidth=4.5;ctx.lineJoin="round";const stair=()=>{ctx.beginPath();pts.forEach((p,i)=>{const x=X(p[0]),y=Y(p[1]);if(i&&Math.abs(x-lastX)+Math.abs(y-lastY)<0.7&&i<pts.length-1)return;lastX=x;lastY=y;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});};
+  stair();ctx.stroke();lastX=-9;ctx.strokeStyle=C.blue;ctx.lineWidth=2;stair();ctx.stroke();
+  if(kmax<=120)for(let k=1;k<pts.length;k+=2){ctx.beginPath();ctx.arc(X(pts[k][0]),Y(pts[k][1]),2.6,0,7);ctx.fillStyle=C.blue;ctx.fill();ctx.strokeStyle=C.surface;ctx.lineWidth=1;ctx.stroke();}
+  const head=pts[pts.length-1];ctx.beginPath();ctx.arc(X(head[0]),Y(head[1]),5,0,7);ctx.fillStyle=C.blue;ctx.fill();ctx.strokeStyle=C.surface;ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+  // start + optimum
+  ctx.beginPath();ctx.arc(X(U0),Y(V0),6,0,7);ctx.fillStyle=C.surface;ctx.fill();ctx.strokeStyle=C.ink;ctx.lineWidth=2;ctx.stroke();
+  star(ctx,X(0),Y(0),12,C.surface,C.ink,1.6);
+  ctx.font="600 12px Inter";ctx.fillStyle=C.ink;ctx.textAlign="center";ctx.fillText("start",X(U0),Y(V0)-14);
+  // axes labels
+  ctx.font="11px 'JetBrains Mono',monospace";ctx.fillStyle=C.muted;ctx.textAlign="center";ctx.textBaseline="top";[0,1,2].forEach(v=>ctx.fillText(v,X(v),box.t+box.h+6));
+  ctx.textAlign="right";ctx.textBaseline="middle";[0,-1,-2].forEach(v=>ctx.fillText(v,box.l-6,Y(v)));
+  ctx.font="12px Inter";ctx.fillStyle=C["ink-2"];ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("shift of f (control)",box.l+box.w/2,box.t+box.h+40);
+  ctx.save();ctx.translate(box.l-36,box.t+box.h/2);ctx.rotate(-Math.PI/2);ctx.textBaseline="top";ctx.fillText("shift of g (treated)",0,0);ctx.restore();
+}
+function landRun(){
+  const tau=ratio()*EPS,lam=tau/(tau+EPS);LAND.K=Math.ceil(Math.log(U0/1e-8)/Math.log(1/lam));LAND.k=0;cancelAnimationFrame(LAND.anim);
+  const t0=performance.now(),dur=3200;
+  (function f(n){const p=REDUCED?1:clamp((n-t0)/dur,0,1);LAND.p=p;LAND.k=Math.round(LAND.K*Math.pow(p,2.2));$("#lSk").textContent=fmt(LAND.k);landDraw();if(p<1)LAND.anim=requestAnimationFrame(f);})(t0);
+}
+const RACE={runs:null,anim:null};
+const raceBars=$$("#raceBars .bar"),CAP=20000;
+function raceRun(){
+  const eps=0.05,tau=ratio()*eps,tol=1e-8;
+  const r=rng(3),n=60,m=50,src=[],trt=[];for(let i=0;i<n;i++)src.push([gauss(r)*0.3,gauss(r)*0.3]);for(let j=0;j<m;j++)trt.push([0.6+gauss(r)*0.25,0.2+gauss(r)*0.2]);
+  const Cm=new Float64Array(n*m);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const dx=src[i][0]-trt[j][0],dy=src[i][1]-trt[j][1];Cm[i*m+j]=dx*dx+dy*dy;}
+  const ot=makeOT(Cm,n,m,new Array(n).fill(1/n),new Array(m).fill(0.6/m),eps,tau,Infinity);
+  RACE.runs=[["sinkhorn","blue"],["ti","aqua"],["aati","red"]].map(([k,c])=>({k,c,it:solverIter(ot,n,k),h:[],done:false}));
+  const lam=tau/(tau+eps);cancelAnimationFrame(RACE.anim);
+  const W=v=>clamp(Math.log10(Math.max(1,v))/Math.log10(CAP),0,1)*100+"%";
+  function frame(){
+    let alive=false;
+    for(const R of RACE.runs){if(R.done)continue;const per=R.k==="sinkhorn"?Math.max(20,Math.round(R.h.length/25)):1;
+      for(let s=0;s<per;s++){const o=R.it.step();R.h.push(Math.max(o.err,1e-16));if(o.err<tol||R.h.length>=CAP||!isFinite(o.err)){R.done=true;break;}}alive=alive||!R.done;}
+    RACE.runs.forEach((R,q)=>{const b=raceBars[q];b.querySelector(".fl").style.width=W(R.h.length);b.querySelector(".v").textContent=(R.h.length>=CAP?"≥":"")+fmt(R.h.length);});
+    if(RACE.runs[0].h.length){const pred=Math.ceil(Math.log(RACE.runs[0].h[0]/tol)/Math.log(1/lam));const pr=raceBars[0].querySelector(".pr");pr.style.display="block";pr.style.left=W(pred);pr.title="Prop. 2 predicts "+fmt(pred);}
+    raceDraw();if(alive)RACE.anim=requestAnimationFrame(frame);
+  }
+  frame();
+}
+function raceDraw(){convPlot($("#race"),RACE.runs?RACE.runs.map(R=>({h:R.h,c:C[R.c],done:R.done,w:R.k==="aati"?2.8:2})):[],{empty:"press ▶ Race"});}
+function solverInit(){
+  const upd=()=>{const r=ratio(),lam=r/(r+1);$("#oRatio").textContent=r<10?r.toFixed(1):fmt(Math.round(r));$("#oLam").textContent="λ = "+(lam>0.995?lam.toFixed(4):lam.toFixed(3));};
+  upd();
+  let deb;$("#ratio").addEventListener("input",()=>{upd();LAND.img=null;landRun();clearTimeout(deb);deb=setTimeout(raceRun,350);});
+  $("#lReplay").onclick=landRun;$("#raceRun").onclick=raceRun;
+  let started=false;whenVisible($("#land"),()=>{if(!started){started=true;landRun();setTimeout(raceRun,600);}});
+  landDraw();raceDraw();onRedraw(()=>{LAND.img=null;landDraw();raceDraw();});
+}
+
+// ═════════════════════════ 03 benchmarks & scale ═════════════════════════
+const UOTS={"Sinkhorn":["UOT Sinkhorn","blue","o",[]],"L-BFGS":["L-BFGS (dual)","green","+",[1.5,3]],"AA-Sinkhorn":["Anderson, no TI","orange","s",[6,3]],"TI-Sinkhorn":["TI-Sinkhorn","aqua","^",[]],"AA-TI-Sinkhorn":["AA-TI (ours)","red","*",[]]};
+function sweepsInit(S){
+  const c=$("#sweeps");let sc;
+  $("#sweepsLeg").innerHTML=Object.entries(UOTS).map(([k,[l,col]])=>`<span><i style="background:var(--${col});${k==="AA-TI-Sinkhorn"?"height:4px":""}"></i>${l}</span>`).join("");
+  function draw(hx){
+    const{ctx,w,h}=prep(c);const box={l:50,t:10,w:w-96,h:h-54};
+    sc=axes(ctx,box,{xd:[0.07,160],yd:[10,6e4],xlog:1,ylog:1,xt:[0.1,1,10,100],yt:[10,100,1000,10000],xgrid:1,yf:v=>sup(Math.round(Math.log10(v))),xl:"marginal penalty τ",yl:"sweeps",xlOff:44,ylOff:46});
+    const{X,Y}=sc;
+    for(const[k,[lab,col,mk,dash]] of Object.entries(UOTS)){const d=S.curves[k];if(!d)continue;const cc=C[col],ours=k==="AA-TI-Sinkhorn";
+      ctx.beginPath();d.tau.forEach((t,i)=>ctx.lineTo(X(t),Y(clamp(d.hi[i],10,6e4))));for(let i=d.tau.length-1;i>=0;i--)ctx.lineTo(X(d.tau[i]),Y(clamp(d.lo[i],10,6e4)));ctx.fillStyle=rgba(cc,ours?0.16:0.09);ctx.fill();
+      if(ours){ctx.strokeStyle=rgba(cc,0.25);ctx.lineWidth=9;ctx.beginPath();d.tau.forEach((t,i)=>ctx.lineTo(X(t),Y(d.med[i])));ctx.stroke();}
+      ctx.strokeStyle=cc;ctx.lineWidth=ours?3:1.8;ctx.setLineDash(dash);ctx.beginPath();d.tau.forEach((t,i)=>ctx.lineTo(X(t),Y(clamp(d.med[i],10,6e4))));ctx.stroke();ctx.setLineDash([]);
+      d.tau.forEach((t,i)=>marker(ctx,mk,X(t),Y(clamp(d.med[i],10,6e4)),ours?5:3.6,cc,null,d.conv[i]<0.999));}
+    // annotations: tau/eps growth and the 2.5x gap at tau=100
+    const ti=S.curves["TI-Sinkhorn"],aa=S.curves["AA-TI-Sinkhorn"],i=ti.tau.length-1,x=X(ti.tau[i])+16;
+    ctx.strokeStyle=C.red;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,Y(ti.med[i]));ctx.lineTo(x,Y(aa.med[i])-5);ctx.stroke();ctx.beginPath();ctx.moveTo(x-4,Y(aa.med[i])-9);ctx.lineTo(x,Y(aa.med[i])-3);ctx.lineTo(x+4,Y(aa.med[i])-9);ctx.stroke();
+    ctx.font="700 13px Inter";ctx.fillStyle=C.red;ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText((ti.med[i]/aa.med[i]).toFixed(1)+"×",x+6,Y(Math.sqrt(ti.med[i]*aa.med[i])));
+    ctx.font="600 12px Inter";ctx.fillStyle=C.blue;ctx.fillText("∝ τ/ε",X(0.9),Y(4000));
+    if(hx!=null){const taus=S.curves.Sinkhorn.tau;let bi=0;taus.forEach((t,q)=>{if(Math.abs(X(t)-hx)<Math.abs(X(taus[bi])-hx))bi=q;});ctx.strokeStyle=rgba(C.ink,0.3);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(taus[bi]),box.t);ctx.lineTo(X(taus[bi]),box.t+box.h);ctx.stroke();return bi;}
+  }
+  draw();onRedraw(()=>draw());
+  c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();const bi=draw(e.clientX-r.left);const t=S.curves.Sinkhorn.tau[bi];
+    showTip(`<b>τ = ${t}</b><br>`+Object.entries(UOTS).map(([k,[l,col]])=>{const d=S.curves[k];return`<span style="color:var(--${col})">●</span> ${l}: <span class="m">${d.conv[bi]<0.999?"≥":""}${fmt(Math.round(d.med[bi]))}</span>`;}).join("<br>"),e.clientX,e.clientY);});
+  c.addEventListener("pointerleave",()=>{hideTip();draw();});
+}
+function swarmInit(S){
+  const c=$("#swarm"),rows=[["Sinkhorn","UOT Sinkhorn","blue"],["L-BFGS","L-BFGS","green"],["AA-Sinkhorn","Anderson, no TI","orange"],["TI-Sinkhorn","TI-Sinkhorn","aqua"]];
+  const r=rng(9),jit=rows.map(([k])=>S.speedup[k].v.map(()=>gauss(r)));
+  function draw(){
+    const{ctx,w,h}=prep(c);ctx.font="600 12px Inter";const lab=Math.min(w*0.34,16+Math.max(...rows.map(r=>ctx.measureText(r[1]).width))),box={l:lab,t:6,w:w-lab-14,h:h-46};
+    const{X}=axes(ctx,box,{xd:[0.5,4000],yd:[0,1],xlog:1,xt:[1,10,100,1000],xgrid:1,xf:v=>v>=1000?"1k×":v+"×",xl:"fewer sweeps with AA-TI",xlOff:40});
+    ctx.setLineDash([3,3]);ctx.strokeStyle=C.muted;ctx.beginPath();ctx.moveTo(X(1),box.t);ctx.lineTo(X(1),box.t+box.h);ctx.stroke();ctx.setLineDash([]);
+    const rh=box.h/rows.length;
+    rows.forEach(([k,l,col],q)=>{const d=S.speedup[k],cy=box.t+rh*(q+.5),cc=C[col];
+      ctx.font="600 12px Inter";ctx.fillStyle=C["ink-2"];ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(l,box.l-10,cy);
+      d.v.forEach((v,i)=>{const x=X(clamp(v,0.5,4000)),y=cy+clamp(jit[q][i],-2.2,2.2)*rh*0.13;ctx.beginPath();ctx.arc(x,y,2.6,0,7);
+        if(d.lower[i]){ctx.strokeStyle=rgba(cc,0.8);ctx.lineWidth=1.1;ctx.stroke();}else{ctx.fillStyle=rgba(cc,0.55);ctx.fill();}});
+      const med=pct(d.v,50),x=X(med);ctx.fillStyle=C.ink;ctx.fillRect(x-2,cy-rh*0.34,4,rh*0.68);
+      ctx.font="800 13px Inter";ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillStyle=C.ink;ctx.fillText((med>=10?Math.round(med):med.toFixed(1))+"×",x,cy-rh*0.36);});
+  }
+  draw();onRedraw(draw);
+}
+const ORGANS=["Lung","Bowel","Pancreas","Skin","CNS/Brain","Uterus","Breast"],ORGCOL=["blue","orange","aqua","yellow","magenta","violet","red"];
+function atlasInit(A){
+  const c=$("#atlas");let F;
+  const oc=o=>{const i=ORGANS.indexOf(o);return i<0?null:ORGCOL[i];};
+  $("#atlasLeg").innerHTML=ORGANS.map((o,i)=>`<span><i class="dot" style="background:var(--${ORGCOL[i]})"></i>${o}</span>`).join("")+`<span><i class="dot" style="background:var(--line-2)"></i>other</span>`;
+  const order=A.xy.map((_,i)=>i).sort((a,b)=>(oc(A.lines[A.line[a]][1])?1:0)-(oc(A.lines[A.line[b]][1])?1:0));
+  function draw(){const{ctx,w,h}=prep(c);F=fitXY(A.xy,w,h,12,0.3,99.7);
+    order.forEach(i=>{const p=A.xy[i],col=oc(A.lines[A.line[i]][1]);ctx.fillStyle=col?rgba(C[col],0.75):C["line-2"];ctx.beginPath();ctx.arc(F.X(p[0]),F.Y(p[1]),1.7,0,7);ctx.fill();});}
+  draw();onRedraw(draw);
+  hover(c,(x,y)=>{if(!F)return null;let b=-1,bd=50;A.xy.forEach((p,i)=>{const d=(F.X(p[0])-x)**2+(F.Y(p[1])-y)**2;if(d<bd){bd=d;b=i;}});if(b<0)return null;const[n,o]=A.lines[A.line[b]];return`<b>${n}</b> · ${o}`;});
+}
+function timingInit(A){
+  const c=$("#timing"),rows=Object.entries(A.timing),col={"POT (CPU)":"muted","UOT Sinkhorn":"blue","TI-Sinkhorn":"aqua","AA-TI":"red","TI-Sinkhorn, batched":"aqua","AA-TI, batched":"red"};
+  let p=REDUCED?1:0,started=false;
+  function draw(){
+    const{ctx,w,h}=prep(c);const lab=Math.min(140,w*0.36),box={l:lab,t:4,w:w-lab-62,h:h-44};
+    const{X}=axes(ctx,box,{xd:[0.001,1],yd:[0,1],xlog:1,xt:[0.001,0.01,0.1,1],xgrid:1,xf:v=>v<1?Math.round(v*1000)+" ms":"1 s",xl:"time per problem",xlOff:38});
+    const rh=box.h/rows.length,best=A.timing["AA-TI, batched"],seq=A.timing["AA-TI"];
+    rows.forEach(([k,v],q)=>{const y=box.t+rh*q+rh*0.2,bh=rh*0.6,cc=C[col[k]],batched=k.includes("batched");
+      ctx.font=(k==="AA-TI, batched"?"700 ":"500 ")+"12px Inter";ctx.fillStyle=k==="AA-TI, batched"?C.red:C["ink-2"];ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(k,box.l-10,y+bh/2);
+      const x1=lerp(X(0.001),X(v),ease(p));ctx.fillStyle=batched?cc:rgba(cc,0.35);ctx.beginPath();ctx.roundRect(X(0.001),y,Math.max(2,x1-X(0.001)),bh,6);ctx.fill();
+      if(batched&&x1-X(0.001)>30){ctx.save();ctx.translate(x1-12,y+bh/2);ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(1,-6);ctx.lineTo(-4,1);ctx.lineTo(0,1);ctx.lineTo(-1,6);ctx.lineTo(4,-1);ctx.lineTo(0,-1);ctx.closePath();ctx.fill();ctx.restore();}
+      ctx.font="600 12px 'JetBrains Mono',monospace";ctx.fillStyle=C.ink;ctx.textAlign="left";ctx.fillText((v*1000<10?(v*1000).toFixed(1):Math.round(v*1000))+" ms",x1+6,y+bh/2);
+      if(k==="AA-TI, batched"){ctx.font="800 13px Inter";ctx.fillStyle=C.red;ctx.fillText(Math.round(seq/best)+"×",x1+60,y+bh/2);}});
+  }
+  draw();onRedraw(draw);
+  whenVisible(c,()=>{if(started||REDUCED)return;started=true;const t0=performance.now();(function f(n){p=clamp((n-t0)/1100,0,1);draw();if(p<1)requestAnimationFrame(f);})(t0);});
+}
+
+// ═════════════════════════ 04 biology ═════════════════════════
+const DCOL={palbociclib:"magenta",Panobinostat:"blue",Dinaciclib:"yellow",Rapamycin:"red",Homoharringtonine:"violet",Trametinib:"orange"};
+const DLAB={palbociclib:"Palbociclib · CDK4/6",Panobinostat:"Panobinostat · HDAC",Dinaciclib:"Dinaciclib · CDK",Rapamycin:"Rapamycin · mTOR",Homoharringtonine:"HHT · translation",Trametinib:"Trametinib · MEK"};
+function doseInit(Dz,phase){
+  const c=$("#dose"),names=["palbociclib","Panobinostat","Trametinib","Rapamycin","Homoharringtonine","Dinaciclib"].filter(n=>Dz.drugs[n]);
+  let drug="palbociclib",dose=2,prev=null,cur=null,t=1,playing=null,F;
+  $("#dDrugs").innerHTML=names.map(n=>`<button class="chip${n===drug?" on":""}" data-v="${n}"><i style="background:var(--${DCOL[n]})"></i>${DLAB[n]}</button>`).join("");
+  const snap=()=>{const e=Dz.drugs[drug][dose];return{r:e.s.map(s=>s/e.rho),b:e.bary};};
+  function draw(){
+    const{ctx,w,h}=prep(c);F=fitXY(Dz.control,w,h,18,0.8,99.6);const e=ease(t);
+    const R=i=>prev?Math.exp(lerp(Math.log(prev.r[i]),Math.log(cur.r[i]),e)):cur.r[i];
+    // flow arrows: survivors' barycentric displacement (scaled)
+    ctx.lineWidth=1.1;ctx.strokeStyle=rgba(C.ink,0.32);ctx.fillStyle=rgba(C.ink,0.32);
+    Dz.control.forEach((p,i)=>{if(i%3)return;const b0=prev?prev.b[i]:cur.b[i],b=[lerp(b0[0],cur.b[i][0],e),lerp(b0[1],cur.b[i][1],e)];
+      const x=F.X(p[0]),y=F.Y(p[1]);let dx=F.X(b[0])-x,dy=F.Y(b[1])-y;const L=Math.hypot(dx,dy);if(L<3)return;const s=Math.min(0.22,26/L);dx*=s;dy*=s;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke();const a=Math.atan2(dy,dx);ctx.beginPath();ctx.moveTo(x+dx,y+dy);ctx.lineTo(x+dx-5*Math.cos(a-0.45),y+dy-5*Math.sin(a-0.45));ctx.lineTo(x+dx-5*Math.cos(a+0.45),y+dy-5*Math.sin(a+0.45));ctx.fill();});
+    Dz.control.forEach((p,i)=>{const col=survRGB(R(i));ctx.beginPath();ctx.arc(F.X(p[0]),F.Y(p[1]),4,0,7);ctx.fillStyle=`rgb(${col})`;ctx.fill();ctx.strokeStyle=rgba(C.surface,0.8);ctx.lineWidth=0.8;ctx.stroke();});
+    const E=Dz.drugs[drug][dose];$("#dRho").textContent=E.rho.toFixed(2);$("#dRs").textContent=(E.rs>0?"+":"")+E.rs.toFixed(2);
+  }
+  function go(){const s=snap();prev=cur?{r:cur.r.map((v,i)=>prev?Math.exp(lerp(Math.log(prev.r[i]),Math.log(v),ease(t))):v),b:cur.b}:null;cur=s;t=REDUCED||!prev?1:0;
+    const t0=performance.now();(function f(n){if(prev)t=REDUCED?1:clamp((n-t0)/650,0,1);draw();if(t<1)requestAnimationFrame(f);})(t0);rsDraw();}
+  $$("#dDrugs .chip").forEach(b=>b.onclick=()=>{$$("#dDrugs .chip").forEach(x=>x.classList.toggle("on",x===b));drug=b.dataset.v;go();});
+  seg("dDose",v=>{dose=+v;go();});
+  const setDose=v=>{dose=v;$$("#dDose button").forEach(b=>b.classList.toggle("on",+b.dataset.v===v));go();};
+  $("#dPlay").onclick=()=>{const u=$("#dPlay use");if(playing){clearInterval(playing);playing=null;u.setAttribute("href","#i-play");return;}
+    u.setAttribute("href","#i-pause");setDose(0);let k=0;playing=setInterval(()=>{k++;if(k>2){clearInterval(playing);playing=null;u.setAttribute("href","#i-play");return;}setDose(k);},1300);};
+  $("#dBar").style.background=`linear-gradient(90deg,${C.red},${C.neutral},${C.blue})`;
+  hover(c,(x,y)=>{if(!F)return null;let b=-1,bd=50;Dz.control.forEach((p,i)=>{const d=(F.X(p[0])-x)**2+(F.Y(p[1])-y)**2;if(d<bd){bd=d;b=i;}});if(b<0)return null;
+    const r=cur.r[b];return`<b>control cell #${b}</b> · ${phase[b]==="G2M"?"G2/M":phase[b]}<br><span class="m">s/ρ = ${r.toFixed(2)}</span> ${r<1?"depleted":"spared"}`;});
+  // phase mini-map
+  const pc=$("#phase");function phaseDraw(){const{ctx,w,h}=prep(pc);const G=fitXY(Dz.control,w,h,8,0.8,99.6);const col={G1:C["line-2"],S:C.aqua,G2M:C.violet};
+    ["G1","S","G2M"].forEach(ph=>Dz.control.forEach((p,i)=>{if(phase[i]!==ph)return;ctx.beginPath();ctx.arc(G.X(p[0]),G.Y(p[1]),2.5,0,7);ctx.fillStyle=col[ph];ctx.fill();}));}
+  // r_s vs dose
+  const rc=$("#rsDose");
+  function rsDraw(){const{ctx,w,h}=prep(rc);const box={l:42,t:10,w:w-58,h:h-38};
+    const{X,Y}=axes(ctx,box,{xd:[0.035,7],yd:[-0.5,0.4],xlog:1,xt:[0.05,0.5,5],yt:[-0.4,0,0.4],xf:v=>v+" µM",yf:v=>(v>0?"+":"")+v,yl:"rₛ",ylOff:38});
+    ctx.setLineDash([4,3]);ctx.strokeStyle=C.muted;ctx.beginPath();ctx.moveTo(box.l,Y(0));ctx.lineTo(box.l+box.w,Y(0));ctx.stroke();ctx.setLineDash([]);
+    [...names.filter(n=>n!==drug),drug].forEach(n=>{const on=n===drug,cc=C[DCOL[n]],E=Dz.drugs[n];ctx.strokeStyle=on?cc:rgba(cc,0.28);ctx.lineWidth=on?3:1.5;ctx.beginPath();E.forEach((e,i)=>{i?ctx.lineTo(X(e.dose),Y(e.rs)):ctx.moveTo(X(e.dose),Y(e.rs));});ctx.stroke();
+      E.forEach((e,i)=>{ctx.beginPath();ctx.arc(X(e.dose),Y(e.rs),on?(i===dose?6:4):2.5,0,7);ctx.fillStyle=on?cc:rgba(cc,0.4);ctx.fill();if(on){ctx.strokeStyle=C.surface;ctx.lineWidth=1.5;ctx.stroke();}});});
+    ctx.font="600 11px Inter";ctx.fillStyle=C.muted;ctx.textAlign="right";ctx.fillText("spared ↑",box.l+box.w,box.t+8);ctx.fillText("die ↓",box.l+box.w,box.t+box.h-4);}
+  go();phaseDraw();
+  onRedraw(()=>{$("#dBar").style.background=`linear-gradient(90deg,${C.red},${C.neutral},${C.blue})`;draw();phaseDraw();rsDraw();});
+}
+const CLSCOL={"PI3K/AKT/mTOR":"red","MEK/RAS/RAF":"orange","CDK4/6":"magenta","inert (NSAIDs)":"muted","proteasome":"yellow","HDAC":"blue","translation":"violet","cardiac glycos.":"aqua"};
+function dmapInit(G){
+  const c=$("#dmap");let sel=null,hov=null,S;
+  const LAB={Homoharringtonine:"HHT",Dinaciclib:"Dinaciclib",Bortezomib:"Bortezomib",Panobinostat:"Panobinostat",Digitoxin:"Digitoxin",Sapanisertib:"Sapanisertib",Dabrafenib:"Dabrafenib",Aspirin:"Aspirin"};
+  $("#dmapLeg").innerHTML=G.classes.map(k=>`<button class="chip" data-v="${k}"><i style="background:var(--${CLSCOL[k]})"></i>${k}</button>`).join("");
+  const chips=$$("#dmapLeg .chip");
+  chips.forEach(b=>{b.onclick=()=>{sel=sel===b.dataset.v?null:b.dataset.v;chips.forEach(x=>{x.classList.toggle("on",x.dataset.v===sel);x.classList.toggle("dim",!!sel&&x.dataset.v!==sel);});draw();};
+    b.onmouseenter=()=>{hov=b.dataset.v;draw();};b.onmouseleave=()=>{hov=null;draw();};});
+  function draw(){
+    const{ctx,w,h}=prep(c);const box={l:56,t:10,w:w-72,h:h-58};
+    S=axes(ctx,box,{xd:[-0.5,0.3],yd:[0.93,2.1],ylog:1,xt:[-0.4,-0.2,0,0.2],yt:[1,1.25,1.5,2],xgrid:1,yf:v=>v+"×",xf:v=>(v>0?"+":"")+v,xl:"",yl:"OT effect",ylOff:52});
+    const{X,Y}=S;
+    // axis hints with glyphs
+    ctx.font="600 12px Inter";ctx.textBaseline="bottom";ctx.fillStyle=C.red;ctx.textAlign="left";ctx.fillText("◀ cycling cells die",box.l,box.t+box.h+44);ctx.fillStyle=C.blue;ctx.textAlign="right";ctx.fillText("cycling cells spared ▶",box.l+box.w,box.t+box.h+44);
+    ctx.setLineDash([4,3]);ctx.strokeStyle=C.muted;ctx.beginPath();ctx.moveTo(X(0),box.t);ctx.lineTo(X(0),box.t+box.h);ctx.stroke();ctx.setLineDash([]);
+    const focus=sel||hov;
+    G.drugs.forEach(([n,rs,eff,cls])=>{if(cls)return;ctx.beginPath();ctx.arc(X(rs),Y(eff),2.6,0,7);ctx.fillStyle=rgba(C.muted,focus?0.2:0.35);ctx.fill();});
+    G.drugs.forEach(([n,rs,eff,cls])=>{if(!cls)return;const on=!focus||focus===cls;ctx.beginPath();ctx.arc(X(rs),Y(eff),on?6:4,0,7);ctx.fillStyle=on?C[CLSCOL[cls]]:rgba(C[CLSCOL[cls]],0.18);ctx.fill();if(on){ctx.strokeStyle=C.surface;ctx.lineWidth=1.5;ctx.stroke();}});
+    ctx.font="500 11.5px Inter";ctx.fillStyle=C["ink-2"];ctx.textBaseline="middle";
+    G.drugs.forEach(([n,rs,eff,cls])=>{if(!LAB[n]||(focus&&focus!==cls))return;const left=rs<-0.1;ctx.textAlign=left?"right":"left";ctx.fillText(LAB[n],X(rs)+(left?-10:10),Y(eff)+(n==="Panobinostat"?9:n==="Digitoxin"?-5:0));});
+  }
+  draw();onRedraw(draw);
+  hover(c,(x,y)=>{if(!S)return null;let b=null,bd=80;G.drugs.forEach(d=>{const q=(S.X(d[1])-x)**2+(S.Y(d[2])-y)**2;if(q<bd){bd=q;b=d;}});if(!b)return null;
+    return`<b>${b[0]}</b>${b[3]?` · <span style="color:var(--${CLSCOL[b[3]]})">${b[3]}</span>`:""}${b[4]&&b[4]!=="unclear"?`<br>${b[4]}`:""}<br><span class="m">r_s ${b[1]>0?"+":""}${b[1].toFixed(2)} · effect ${b[2].toFixed(2)}×</span>`;});
+}
+
+// ═════════════════════════ 05 sandbox ═════════════════════════
+const PG={src:[],trt:[],n:70,m:60,state:null,running:false,hist:[],drag:null,P:null,surv:null};
+function scenario(name){
+  const r=rng(7),src=[],trt=[];
+  for(let i=0;i<PG.n;i++){const c=i<PG.n*0.55?[-0.55,0.25]:[-0.45,-0.35];src.push([c[0]+0.13*gauss(r),c[1]+0.13*gauss(r)]);}
+  for(let j=0;j<PG.m;j++){let p;
+    if(name==="kill")p=[0.5+0.14*gauss(r),0.2+0.12*gauss(r)];
+    else if(name==="shift")p=[0.5+0.15*gauss(r),(j<PG.m*0.55?0.25:-0.35)+0.12*gauss(r)];
+    else if(name==="split")p=j%2?[0.55+0.1*gauss(r),0.5+0.08*gauss(r)]:[0.55+0.1*gauss(r),-0.5+0.08*gauss(r)];
+    else{const th=2*Math.PI*r();p=[0.5+0.35*Math.cos(th)+0.03*gauss(r),0.35*Math.sin(th)+0.03*gauss(r)];}
+    trt.push(p);}
   if(name==="ring"){src.length=0;for(let i=0;i<PG.n;i++)src.push([-0.5+0.15*gauss(r),0.15*gauss(r)]);}
   PG.src=src;PG.trt=trt;
 }
 function pgParams(){
-  const eps=Math.pow(10,+document.getElementById("eps").value), tau=Math.pow(10,+document.getElementById("tau").value), rho=+document.getElementById("rho").value;
-  document.getElementById("o-eps").textContent=eps.toFixed(3);document.getElementById("o-tau").textContent=tau<10?tau.toFixed(2):tau.toFixed(0);document.getElementById("o-rho").textContent=rho.toFixed(2);
-  const mode=document.querySelector("#mode .on").dataset.v, solver=document.querySelector("#solver .on").dataset.v;
-  return {eps,tau,rho,mode,solver};
+  const eps=Math.pow(10,+$("#pEps").value),tau=Math.pow(10,+$("#pTau").value),rho=+$("#pRho").value;
+  $("#oEps").textContent=eps.toFixed(3);$("#oTau").textContent=tau<10?tau.toFixed(2):tau.toFixed(0);$("#oRho").textContent=rho.toFixed(2);
+  return{eps,tau,rho,mode:segVal("pMode"),solver:segVal("pSolver")};
 }
 function pgBuild(){
-  const {eps,tau,rho,mode,solver}=pgParams(); const n=PG.src.length,m=PG.trt.length;
-  const C=new Float64Array(n*m); for(let i=0;i<n;i++)for(let j=0;j<m;j++){const dx=PG.src[i][0]-PG.trt[j][0],dy=PG.src[i][1]-PG.trt[j][1];C[i*m+j]=dx*dx+dy*dy;}
-  const a=new Array(n).fill(1/n), bm=mode==="balanced"?1:rho, b=new Array(m).fill(bm/m);
-  const [ta,tb]= mode==="balanced"?[Infinity,Infinity]: mode==="vc"?[tau,Infinity]:[tau,tau];
-  const ot=makeOT(C,n,m,a,b,eps,ta,tb);
-  PG.state={ot,it:solverIter(ot,n,mode==="balanced"&&solver!=="aati"?"sinkhorn":solver),n,m,a,eps}; PG.hist=[];PG.P=null;PG.surv=null;
-  document.getElementById("k-it").textContent="0";document.getElementById("k-err").textContent="–";document.getElementById("k-mass").textContent="–";
-  pgDraw();
+  const{eps,tau,rho,mode,solver}=pgParams(),n=PG.src.length,m=PG.trt.length;
+  const Cm=new Float64Array(n*m);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const dx=PG.src[i][0]-PG.trt[j][0],dy=PG.src[i][1]-PG.trt[j][1];Cm[i*m+j]=dx*dx+dy*dy;}
+  const a=new Array(n).fill(1/n),b=new Array(m).fill((mode==="balanced"?1:rho)/m);
+  const[ta,tb]=mode==="balanced"?[Infinity,Infinity]:mode==="vc"?[tau,Infinity]:[tau,tau];
+  const ot=makeOT(Cm,n,m,a,b,eps,ta,tb);
+  PG.state={ot,it:solverIter(ot,n,mode==="balanced"&&solver!=="aati"?"sinkhorn":solver),n,m,a};PG.hist=[];PG.P=null;PG.surv=null;
+  $("#kIt").textContent="0";$("#kErr").textContent="–";$("#kMass").textContent="–";pgDraw();
 }
 function pgStep(times=1){
-  const S=PG.state; let out;
-  for(let t=0;t<times;t++){out=S.it.step(); PG.hist.push(Math.max(out.err,1e-16)); if(out.err<1e-9||!isFinite(out.err)){PG.running=false;break;}}
-  const P=S.ot.plan(out.f,S.ot.T(out.f,document.querySelector("#solver .on").dataset.v!=="sinkhorn")[1]);
-  PG.P=P; const n=S.n,m=S.m; PG.surv=new Float64Array(n); let mass=0;
-  for(let i=0;i<n;i++){let s=0;for(let j=0;j<m;j++)s+=P[i*m+j];PG.surv[i]=s/S.a[i];mass+=s;}
-  document.getElementById("k-it").textContent=out.k;document.getElementById("k-err").textContent=out.err.toExponential(1);document.getElementById("k-mass").textContent=mass.toFixed(3);
-  pgDraw();
+  const S=PG.state;let out;
+  for(let t=0;t<times;t++){out=S.it.step();PG.hist.push(Math.max(out.err,1e-16));if(out.err<1e-9||!isFinite(out.err)){PG.running=false;break;}}
+  const P=S.ot.plan(out.f,S.ot.T(out.f,segVal("pSolver")!=="sinkhorn")[1]);PG.P=P;PG.surv=new Float64Array(S.n);let mass=0;
+  for(let i=0;i<S.n;i++){let s=0;for(let j=0;j<S.m;j++)s+=P[i*S.m+j];PG.surv[i]=s/S.a[i];mass+=s;}
+  $("#kIt").textContent=out.k;$("#kErr").textContent=out.err.toExponential(1);$("#kMass").textContent=mass.toFixed(3);pgDraw();
 }
-function survColor(s,ref){const red=css("--red"),blue=css("--blue");const t=Math.max(-1,Math.min(1,Math.log(Math.max(s,1e-6)/ref)/Math.log(3)));return t<0?mix(css("--ink-2"),red,-t):mix(css("--ink-2"),blue,t);}
-function mix(h1,h2,t){const p=h=>{h=h.replace("#","");const n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255]};const A=p(h1),B=p(h2);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")})`;}
+const pgMap=(w,h)=>{const k=Math.min(w/2.6,h/1.7);return{X:x=>w/2+x*k,Y:y=>h/2-y*k,k};};
 function pgDraw(){
-  const c=document.getElementById("pg"),{ctx,w,h}=setupCanvas(c);
-  const X=x=>w/2+x*w*0.42, Y=y=>h/2-y*h*0.42*(w/h>1.4?1.25:1);
-  ctx.clearRect(0,0,w,h);
-  const n=PG.src.length,m=PG.trt.length;
-  if(PG.P){let mx=0;for(const v of PG.P)if(v>mx)mx=v;ctx.lineWidth=1;const blue=css("--blue");
-    for(let i=0;i<n;i++)for(let j=0;j<m;j++){const v=PG.P[i*m+j]/mx;if(v<0.02)continue;ctx.strokeStyle=hexA(blue,Math.min(0.85,v*0.9));ctx.beginPath();ctx.moveTo(X(PG.src[i][0]),Y(PG.src[i][1]));ctx.lineTo(X(PG.trt[j][0]),Y(PG.trt[j][1]));ctx.stroke();}}
-  const ref=document.querySelector("#mode .on").dataset.v==="balanced"?1:+document.getElementById("rho").value;
-  for(let j=0;j<m;j++){ctx.fillStyle=css("--orange");ctx.beginPath();ctx.arc(X(PG.trt[j][0]),Y(PG.trt[j][1]),3.6,0,7);ctx.fill();}
-  for(let i=0;i<n;i++){ctx.fillStyle=PG.surv?survColor(PG.surv[i],ref):css("--ink-2");ctx.beginPath();ctx.arc(X(PG.src[i][0]),Y(PG.src[i][1]),4.2,0,7);ctx.fill();ctx.strokeStyle=css("--surface");ctx.lineWidth=1.2;ctx.stroke();}
-  drawConv(document.getElementById("pgconv"),[{h:PG.hist,c:css("--accent")}]);
-}
-function drawConv(c,series,xmax){
-  const {ctx,w,h}=setupCanvas(c); ctx.clearRect(0,0,w,h);
-  const pad={l:40,r:10,t:8,b:22}; const all=series.flatMap(s=>s.h); if(!all.length){ctx.fillStyle=css("--muted");ctx.font="12px Inter";ctx.fillText("residual vs sweeps (log scale): press Run",pad.l,h/2);return;}
-  const K=xmax||Math.max(...series.map(s=>s.h.length),2); const lo=Math.max(1e-12,Math.min(...all)), hi=Math.max(...all);
-  const ly0=Math.floor(Math.log10(lo)), ly1=Math.ceil(Math.log10(hi));
-  const X=k=>pad.l+(w-pad.l-pad.r)*(K>1?Math.log10(k)/Math.log10(K):0), Y=v=>pad.t+(h-pad.t-pad.b)*(ly1-Math.log10(Math.max(v,1e-16)))/Math.max(1,ly1-ly0);
-  ctx.strokeStyle=css("--line");ctx.fillStyle=css("--muted");ctx.font="10px JetBrains Mono";ctx.lineWidth=1;
-  for(let e=ly0;e<=ly1;e+=Math.max(1,Math.ceil((ly1-ly0)/5))){const y=Y(Math.pow(10,e));ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText("1e"+e,4,y+3);}
-  for(let p=0;Math.pow(10,p)<=K;p++){const x=X(Math.pow(10,p));ctx.fillText(String(Math.pow(10,p)),x-4,h-6);}
-  for(const s of series){ctx.strokeStyle=s.c;ctx.lineWidth=2;ctx.beginPath();s.h.forEach((v,i)=>{const x=X(i+1),y=Y(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
+  const c=$("#pg"),{ctx,w,h}=prep(c),M=pgMap(w,h),n=PG.src.length,m=PG.trt.length;
+  if(PG.P){let mx=0;for(const v of PG.P)if(v>mx)mx=v;ctx.lineWidth=1;
+    for(let i=0;i<n;i++)for(let j=0;j<m;j++){const v=PG.P[i*m+j]/mx;if(v<0.03)continue;ctx.strokeStyle=rgba(C.blue,Math.min(0.75,v*0.8));ctx.beginPath();ctx.moveTo(M.X(PG.src[i][0]),M.Y(PG.src[i][1]));ctx.lineTo(M.X(PG.trt[j][0]),M.Y(PG.trt[j][1]));ctx.stroke();}}
+  const ref=segVal("pMode")==="balanced"?1:+$("#pRho").value;
+  PG.trt.forEach(p=>{ctx.beginPath();ctx.arc(M.X(p[0]),M.Y(p[1]),4,0,7);ctx.fillStyle=C.orange;ctx.fill();});
+  PG.src.forEach((p,i)=>{ctx.beginPath();ctx.arc(M.X(p[0]),M.Y(p[1]),4.8,0,7);ctx.fillStyle=PG.surv?`rgb(${survRGB(PG.surv[i]/ref,2)})`:C.muted;ctx.fill();ctx.strokeStyle=C.surface;ctx.lineWidth=1.3;ctx.stroke();});
+  convPlot($("#pgConv"),[{h:PG.hist,c:C.orange}],{empty:"residual vs sweeps"});
 }
 function pgLoop(){if(!PG.running)return;pgStep(3);requestAnimationFrame(pgLoop);}
-function seg(id,cb){document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{document.querySelectorAll(`#${id} button`).forEach(x=>x.classList.remove("on"));b.classList.add("on");cb&&cb();});}
-seg("mode",pgBuild);seg("solver",pgBuild);
-["eps","tau","rho"].forEach(id=>document.getElementById(id).oninput=pgBuild);
-document.getElementById("scenario").onchange=e=>{scenario(e.target.value);pgBuild();};
-document.getElementById("run").onclick=()=>{if(!PG.running){if(PG.hist.length&&PG.hist[PG.hist.length-1]<1e-9)pgBuild();PG.running=true;pgLoop();}else PG.running=false;};
-document.getElementById("step").onclick=()=>{PG.running=false;pgStep(1);};
-document.getElementById("reset").onclick=()=>{PG.running=false;pgBuild();};
-(function(){const c=document.getElementById("pg");
-  const toW=e=>{const r=c.getBoundingClientRect(),w=r.width,h=r.height;const k=(w/h>1.4?1.25:1);return[((e.clientX-r.left)-w/2)/(w*0.42),-((e.clientY-r.top)-h/2)/(h*0.42*k)];};
-  c.addEventListener("pointerdown",e=>{const [x,y]=toW(e);const near=(arr)=>arr.some(p=>Math.hypot(p[0]-x,p[1]-y)<0.12);PG.drag=near(PG.trt)?{arr:"trt",x,y}:near(PG.src)?{arr:"src",x,y}:null;if(PG.drag)c.setPointerCapture(e.pointerId);});
-  c.addEventListener("pointermove",e=>{if(!PG.drag)return;const [x,y]=toW(e);const dx=x-PG.drag.x,dy=y-PG.drag.y;PG[PG.drag.arr].forEach(p=>{p[0]+=dx;p[1]+=dy;});PG.drag.x=x;PG.drag.y=y;pgBuild();});
-  c.addEventListener("pointerup",()=>{if(PG.drag){PG.drag=null;PG.running=true;pgLoop();}});
+function setRunIcon(){$("#pRun use").setAttribute("href",PG.running?"#i-pause":"#i-play");$("#pRun").lastChild.textContent=PG.running?"Pause":"Run";}
+function sandboxInit(){
+  seg("pMode",pgBuild);seg("pSolver",pgBuild);
+  ["pEps","pTau","pRho"].forEach(id=>$("#"+id).addEventListener("input",pgBuild));
+  $$("#pScen .chip").forEach(b=>b.onclick=()=>{$$("#pScen .chip").forEach(x=>x.classList.toggle("on",x===b));scenario(b.dataset.v);pgBuild();if(!PG.running){PG.running=true;setRunIcon();pgLoop();}});
+  $("#pRun").onclick=()=>{if(!PG.running){if(PG.hist.length&&PG.hist[PG.hist.length-1]<1e-9)pgBuild();PG.running=true;pgLoop();}else PG.running=false;setRunIcon();};
+  $("#pStep").onclick=()=>{PG.running=false;setRunIcon();pgStep(1);};
+  $("#pReset").onclick=()=>{PG.running=false;setRunIcon();pgBuild();};
+  const c=$("#pg");
+  const toW=e=>{const r=c.getBoundingClientRect(),M=pgMap(r.width,r.height);return[(e.clientX-r.left-r.width/2)/M.k,-(e.clientY-r.top-r.height/2)/M.k];};
+  c.addEventListener("pointerdown",e=>{const[x,y]=toW(e);const near=arr=>arr.some(p=>Math.hypot(p[0]-x,p[1]-y)<0.12);PG.drag=near(PG.trt)?{arr:"trt",x,y}:near(PG.src)?{arr:"src",x,y}:null;if(PG.drag){c.setPointerCapture(e.pointerId);c.style.cursor="grabbing";}});
+  c.addEventListener("pointermove",e=>{if(!PG.drag)return;const[x,y]=toW(e);const dx=x-PG.drag.x,dy=y-PG.drag.y;PG[PG.drag.arr].forEach(p=>{p[0]+=dx;p[1]+=dy;});PG.drag.x=x;PG.drag.y=y;pgBuild();});
+  c.addEventListener("pointerup",()=>{if(PG.drag){PG.drag=null;c.style.cursor="grab";PG.running=true;setRunIcon();pgLoop();}});
+  scenario("kill");pgBuild();onRedraw(pgDraw);
+  let started=false;whenVisible(c,()=>{if(!started){started=true;PG.running=true;setRunIcon();pgLoop();}});
+}
+
+// ═════════════════════════ 06 gallery ═════════════════════════
+const FIGS=[["fig_concept","Who dies under a drug?"],["fig_methods","15 solvers, five families"],["fig_uot","Unbalanced OT: theory and algorithm"],["fig_balanced","Balanced OT: which optimiser?"],["fig_atlas","Atlas scale and warm starts"],["fig_cases","What the survival scores reveal"]];
+(function(){
+  $("#gal").innerHTML=FIGS.map(([f,t],i)=>`<button data-i="${i}"><div class="th"><img src="assets/${f}.png" alt="Figure ${i+1}: ${t}" loading="lazy"></div><div class="cap"><span>Fig. ${i+1}</span>${t}</div></button>`).join("");
+  let cur=0;const lb=$("#lb");
+  const open=i=>{cur=(i+FIGS.length)%FIGS.length;$("#lbImg").src=`assets/${FIGS[cur][0]}.png`;$("#lbCap").textContent=`Fig. ${cur+1} · ${FIGS[cur][1]}`;lb.classList.add("on");};
+  $$("#gal button").forEach(b=>b.onclick=()=>open(+b.dataset.i));
+  $("#lbX").onclick=()=>lb.classList.remove("on");$("#lbP").onclick=()=>open(cur-1);$("#lbN").onclick=()=>open(cur+1);
+  lb.addEventListener("click",e=>{if(e.target===lb)lb.classList.remove("on");});
+  addEventListener("keydown",e=>{if(!lb.classList.contains("on"))return;if(e.key==="Escape")lb.classList.remove("on");if(e.key==="ArrowLeft")open(cur-1);if(e.key==="ArrowRight")open(cur+1);});
+  $("#copy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($("#repro").textContent);const u=$("#copy use");u.setAttribute("href","#i-check");setTimeout(()=>u.setAttribute("href","#i-copy"),1200);};
 })();
 
-// ───────────────────────── race ─────────────────────────
-const RACE={runs:null,anim:null};
-function raceRun(){
-  const ratio=Math.pow(10,+document.getElementById("ratio").value); document.getElementById("o-ratio").textContent=ratio<10?ratio.toFixed(1):ratio.toFixed(0);
-  const tol=+document.getElementById("tol").value, eps=0.05, tau=ratio*eps;
-  const r=rng(3),n=60,m=50,src=[],trt=[];for(let i=0;i<n;i++)src.push([gauss(r)*0.3,gauss(r)*0.3]);for(let j=0;j<m;j++)trt.push([0.6+gauss(r)*0.25,0.2+gauss(r)*0.2]);
-  const C=new Float64Array(n*m);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const dx=src[i][0]-trt[j][0],dy=src[i][1]-trt[j][1];C[i*m+j]=dx*dx+dy*dy;}
-  const a=new Array(n).fill(1/n),b=new Array(m).fill(0.6/m);
-  const ot=makeOT(C,n,m,a,b,eps,tau,Infinity);
-  const kinds=[["sinkhorn",css("--blue")],["ti",css("--aqua")],["aati",css("--red")]];
-  RACE.runs=kinds.map(([k,c])=>({k,c,it:solverIter(ot,n,k),h:[],done:false}));
-  const lam=tau/(tau+eps); cancelAnimationFrame(RACE.anim);
-  const tb=document.getElementById("race-tb").rows;
-  function frame(){
-    let alive=false;
-    for(const R of RACE.runs){ if(R.done) continue; for(let s=0;s<(R.k==="sinkhorn"?40:1);s++){const o=R.it.step();R.h.push(Math.max(o.err,1e-16));if(o.err<tol||R.h.length>=20000||!isFinite(o.err)){R.done=true;break;}} alive=alive||!R.done;}
-    RACE.runs.forEach((R,q)=>{tb[q].cells[1].textContent=R.h.length+(R.done?"":"…");});
-    if(RACE.runs[0].h.length) tb[0].cells[2].textContent=Math.ceil(Math.log(RACE.runs[0].h[0]/tol)/Math.log(1/lam)).toLocaleString();
-    drawConv(document.getElementById("race-c"),RACE.runs.map(R=>({h:R.h,c:R.c})),Math.max(10,...RACE.runs.map(R=>R.h.length)));
-    if(alive) RACE.anim=requestAnimationFrame(frame);
-  }
-  frame();
-}
-document.getElementById("race-run").onclick=raceRun;
-document.getElementById("ratio").oninput=()=>{const r=Math.pow(10,+document.getElementById("ratio").value);document.getElementById("o-ratio").textContent=r<10?r.toFixed(1):r.toFixed(0);};
-
-// ───────────────────────── atlas explorer ─────────────────────────
-let SHOW=null;
-async function loadShowcase(){
-  try{const r=await fetch("assets/showcase.json");SHOW=await r.json();}catch(e){SHOW=null;}
-  const sel=document.getElementById("drug");
-  if(!SHOW){sel.innerHTML="<option>showcase data not found</option>";return;}
-  SHOW.drugs.forEach((d,i)=>{const o=document.createElement("option");o.value=i;o.textContent=`${d.drug}  (ρ = ${d.rho.toFixed(2)})`;sel.appendChild(o);});
-  sel.value=0; sel.onchange=drawUmap; drawUmap();
-}
-seg("layer",()=>drawUmap()); document.getElementById("arrows").onchange=()=>drawUmap();
-function drawUmap(){
-  if(!SHOW)return; const d=SHOW.drugs[+document.getElementById("drug").value];
-  const c=document.getElementById("umap"),{ctx,w,h}=setupCanvas(c); ctx.clearRect(0,0,w,h);
-  const all=SHOW.control.xy.concat(...SHOW.drugs.map(x=>x.xy)); const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
-  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  const X=x=>14+(w-28)*(x-x0)/(x1-x0), Y=y=>h-14-(h-28)*(y-y0)/(y1-y0);
-  ctx.fillStyle=hexA(css("--muted"),0.18); SHOW.drugs.forEach(o=>{if(o!==d)o.xy.forEach(p=>{ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),1.6,0,7);ctx.fill();});});
-  if(document.getElementById("arrows").checked){ctx.strokeStyle=hexA(css("--blue"),0.35);ctx.lineWidth=0.7;
-    SHOW.control.xy.forEach((p,i)=>{if(i%3)return;const q=d.xy[d.match[i]];ctx.beginPath();ctx.moveTo(X(p[0]),Y(p[1]));ctx.lineTo(X(q[0]),Y(q[1]));ctx.stroke();});}
-  ctx.fillStyle=css("--orange"); d.xy.forEach(p=>{ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),2.8,0,7);ctx.fill();});
-  const layer=document.querySelector("#layer .on").dataset.v;
-  const phaseCol={G1:css("--ink-2"),S:css("--aqua"),G2M:css("--violet")};
-  SHOW.control.xy.forEach((p,i)=>{ctx.fillStyle=layer==="surv"?survColor(d.survival[i],d.rho):phaseCol[SHOW.control.phase[i]]||css("--muted");ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),3.2,0,7);ctx.fill();});
-  document.getElementById("a-rho").textContent=d.rho.toFixed(2);document.getElementById("a-cost").textContent=d.cost_uot.toFixed(3);document.getElementById("a-it").textContent=d.iters_aa_ti;
-  // phase bar chart
-  const pc=document.getElementById("phasebar"),P=setupCanvas(pc);const g=P.ctx;g.clearRect(0,0,P.w,P.h);
-  const ph=["G1","S","G2M"],vals=ph.map(k=>d.s_by_phase[k]),mx=Math.max(...vals,d.rho)*1.15;
-  const bw=(P.w-60)/3;
-  ph.forEach((k,q)=>{const v=vals[q],x=50+q*bw+bw*0.2,bh=(P.h-30)*v/mx;g.fillStyle=phaseCol[k];g.beginPath();g.roundRect(x,P.h-18-bh,bw*0.6,bh,[4,4,0,0]);g.fill();g.fillStyle=css("--ink-2");g.font="11px Inter";g.fillText(k,x+bw*0.3-8,P.h-4);g.fillStyle=css("--ink");g.font="11px JetBrains Mono";g.fillText(v.toFixed(2),x+bw*0.3-12,P.h-22-bh);});
-  const yr=P.h-18-(P.h-30)*d.rho/mx; g.setLineDash([4,3]);g.strokeStyle=css("--muted");g.beginPath();g.moveTo(40,yr);g.lineTo(P.w-6,yr);g.stroke();g.setLineDash([]);g.fillStyle=css("--muted");g.font="10px JetBrains Mono";g.fillText("ρ",30,yr+3);
-}
-// hover tooltip on the UMAP
-(function(){const c=document.getElementById("umap"),tip=document.getElementById("tip");
-  c.addEventListener("pointermove",e=>{if(!SHOW)return;const d=SHOW.drugs[+document.getElementById("drug").value];const r=c.getBoundingClientRect();
-    const all=SHOW.control.xy.concat(...SHOW.drugs.map(x=>x.xy));const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-    const w=r.width,h=r.height,X=x=>14+(w-28)*(x-x0)/(x1-x0),Y=y=>h-14-(h-28)*(y-y0)/(y1-y0);
-    let best=-1,bd=64;SHOW.control.xy.forEach((p,i)=>{const dd=(X(p[0])-(e.clientX-r.left))**2+(Y(p[1])-(e.clientY-r.top))**2;if(dd<bd){bd=dd;best=i;}});
-    if(best<0){tip.style.opacity=0;return;} tip.textContent=`control cell #${best} · s = ${d.survival[best].toFixed(3)} · ${SHOW.control.phase[best]}`;tip.style.left=(e.clientX+12)+"px";tip.style.top=(e.clientY+12)+"px";tip.style.opacity=1;});
-  c.addEventListener("pointerleave",()=>tip.style.opacity=0);})();
-
-async function loadSummary(){try{const r=await fetch("assets/summary.json");const s=await r.json();if(s.n_problems)document.getElementById("st-problems").textContent=s.n_problems.toLocaleString();if(s.speedup)document.getElementById("st-speed").textContent=s.speedup;}catch(e){}}
-function redrawAll(){pgDraw();drawUmap();if(RACE.runs)drawConv(document.getElementById("race-c"),RACE.runs.map(R=>({h:R.h,c:R.c})));else drawConv(document.getElementById("race-c"),[]);}
-window.addEventListener("resize",()=>redrawAll());
-scenario("kill"); pgBuild(); pgParams(); drawConv(document.getElementById("race-c"),[]); loadShowcase(); loadSummary();
-setTimeout(()=>{PG.running=true;pgLoop();},400);
+// ═════════════════════════ boot ═════════════════════════
+solverInit();sandboxInit();
+(async()=>{
+  const[concept,mass,sweeps,atlas,dose,dmap]=await Promise.all(["concept","mass","sweeps","atlas","dose","drugmap"].map(n=>loadJSON(n+".json")));
+  const safe=(f,...ids)=>{try{f();}catch(e){console.error(e);ids.forEach(failed);}};
+  if(concept){safe(()=>heroInit(concept));safe(()=>modelInit(concept),"mCanvas");}else failed("mCanvas");
+  mass?safe(()=>massInit(mass),"massCanvas"):failed("massCanvas");
+  sweeps?(safe(()=>sweepsInit(sweeps),"sweeps"),safe(()=>swarmInit(sweeps),"swarm")):(failed("sweeps"),failed("swarm"));
+  atlas?(safe(()=>atlasInit(atlas),"atlas"),safe(()=>timingInit(atlas),"timing")):(failed("atlas"),failed("timing"));
+  dose&&concept?safe(()=>doseInit(dose,concept.control.phase),"dose"):failed("dose");
+  dmap?safe(()=>dmapInit(dmap),"dmap"):failed("dmap");
+})();
+let rT;addEventListener("resize",()=>{clearTimeout(rT);rT=setTimeout(redrawAll,120);});
 </script>
 </body>
 </html>
