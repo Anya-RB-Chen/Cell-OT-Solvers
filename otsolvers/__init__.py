@@ -3,7 +3,7 @@ from .core import Problem, Result, device, time_limit, dual_objective, marginal_
 from .entropic import (SOLVERS, anderson, apdagd, eps_scaling, greenkhorn, lbfgs, sinkhorn,
                        sinkhorn_kernel, sinkhorn_newton)
 from .exact import emd, highs_ipm, pdhg
-from .unbalanced import aa_uot, ti_sinkhorn, uot_dual, uot_sinkhorn
+from .unbalanced import aa_uot, lbfgs_uot, ti_sinkhorn, uot_dual, uot_sinkhorn
 from .warmstart import empirical_rate, osc, predicted_saving, solve_path
 
 __all__ = [

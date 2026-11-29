@@ -44,6 +44,7 @@ UOT = {
     "Sinkhorn": ("UOT Sinkhorn", BLUE, "o", "-"),
     "TI-Sinkhorn": ("TI-Sinkhorn", AQUA, "^", "-"),
     "AA-Sinkhorn": ("Anderson, no TI (ablation)", ORANGE, "s", "--"),
+    "L-BFGS": ("L-BFGS (dual)", GREEN, "P", ":"),
     "AA-TI-Sinkhorn": ("AA-TI (ours)", RED, "*", "-"),
 }
 
@@ -229,6 +230,7 @@ def pipeline(ax):
     ax.text(3.81, 0.5, "seq", fontsize=SMALL, color=INK2, ha="center", va="top")
     # 3 two unpaired clouds
     A, B = cloud(rng, 24, 4.42, 0.65, 0.12, 0.2), cloud(rng, 8, 5.12, 0.72, 0.08, 0.13)
+    A[:, 1], B[:, 1] = A[:, 1].clip(0.3, 1.02), B[:, 1].clip(0.3, 1.02)   # keep clear of the labels below
     ax.scatter(*A.T, s=7, color=BLUE, lw=0); ax.scatter(*B.T, s=7, color=ORANGE, lw=0)
     ax.text(4.77, 0.64, "?", fontsize=11, color=INK2, ha="center", va="center", fontweight="bold")
     ax.text(4.77, 1.2, "unpaired cells", **lab)
@@ -260,7 +262,7 @@ def pipeline(ax):
         arrowstyle="-|>", color=AQUA, lw=1.1, mutation_scale=6, connectionstyle="arc3,rad=-0.4"))
     ax.plot(cx0 - 0.36, 0.98, marker="*", ms=5, color="white", mec=INK, mew=0.4)
     ax.text(cx0, 1.2, "AA-TI solver", **lab)
-    ax.text(cx0, 0.03, "atlas: 2 GPU-min", **sub)
+    ax.text(cx0, 0.03, f"atlas: {load('e7_timing.json')['total_time']:.0f} GPU-s", **sub)
     arrow(ax, 8.55, 8.95, 0.65)
     # 6 readout: survival of every control cell
     C = cloud(np.random.default_rng(8), 40, 9.45, 0.65, 0.2, 0.2)
@@ -316,11 +318,13 @@ def fig_concept():
     x = np.linspace(0.1, 1.8, 100)
     ax.plot(x, x, color=RED, lw=0.7, ls="--", zorder=1)
     ax.plot(x, np.ones_like(x), color=MUTED, lw=1.4, zorder=1)
+    ax.plot(x, x ** (1.05 / 2.05), color=BLUE, lw=0.8, ls=(0, (2, 1.5)), zorder=1)   # Prop. 1(ii), C = 0, tau = 1
+    ax.text(1.8, 1.8 ** (1.05 / 2.05) + 0.05, "√ρ", fontsize=SMALL, color=BLUE, ha="right", va="bottom")
     for mode, mk, col in (("symmetric", "o", BLUE), ("semi", "^", RED)):
         q = mass[mass["mode"] == mode]
         ax.scatter(q.rho, q.mass, s=4.5, marker=mk, color=col, alpha=0.55, lw=0, zorder=2)
     ax.text(0.14, 1.04, "balanced", fontsize=SMALL, color=INK2, ha="left", va="bottom")
-    ax.text(1.78, 0.32, "symmetric\n≈ √ρ", fontsize=SMALL, color=BLUE, ha="right", va="top", linespacing=1.0)
+    ax.text(1.78, 0.32, "symmetric\n< √ρ", fontsize=SMALL, color=BLUE, ha="right", va="top", linespacing=1.0)
     ax.text(0.14, 1.58, "VC-UOT\n= ρ", fontsize=SMALL, color=RED, ha="left", va="center", fontweight="bold",
             linespacing=1.0)
     ax.set_xlim(0.1, 1.8); ax.set_ylim(0, 1.8)
@@ -462,7 +466,7 @@ def fig_methods():
          (1, 2, "APDAGD", "APDAGD"), (1, 3, "Anderson", "Anderson-Sinkhorn"), (1, 3, "L-BFGS", "L-BFGS (semi-dual)"),
          (1, 4, "SNS", "Sinkhorn-Newton-Sparse"),
          (2, 1, "Sinkhorn", "U:Sinkhorn"), (2, 1, "TI-Sinkhorn", "U:TI-Sinkhorn"),
-         (2, 3, "AA, no TI", "U:AA-Sinkhorn"), (2, 3, "AA-TI (ours)", "U:AA-TI-Sinkhorn")]
+         (2, 3, "L-BFGS", "U:L-BFGS"), (2, 3, "AA, no TI", "U:AA-Sinkhorn"), (2, 3, "AA-TI (ours)", "U:AA-TI-Sinkhorn")]
     fig, ax = plt.subplots(figsize=(W, 1.72))
     plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
     bare(ax)
@@ -513,7 +517,7 @@ def fig_methods():
     cb.set_ticks([-2, -1, 0, 1], labels=["÷100", "÷10", "1×", "10×"])
     cb.ax.tick_params(labelsize=6.6, length=1.5, pad=1)
     cb.outline.set_visible(False)
-    fig.text(0.52, 0.052, "speed vs. Sinkhorn of the same class", fontsize=6.6, color=INK2, ha="right", va="center")
+    fig.text(0.52, 0.052, "speed vs. plain Sinkhorn", fontsize=6.6, color=INK2, ha="right", va="center")
     save(fig, "fig_methods")
 
 
@@ -530,7 +534,7 @@ def fig_balanced():
     e1, e3 = load("e1_correctness.json"), load("e3_stability.json")
     stats = pd.concat([pd.DataFrame(json.loads(Path(f).read_text())) for f in glob.glob(str(RES / "e2_stats_*of10.json"))])
     e4 = pd.DataFrame(load("e4_scaling.json"))
-    fig, axes = plt.subplots(2, 3, figsize=(W, 3.3))
+    fig, axes = plt.subplots(2, 3, figsize=(W, 3.15))
     plt.subplots_adjust(wspace=0.42, hspace=0.62, left=0.08, right=0.99, top=0.84, bottom=0.1)
     # (a, b) convergence curves; a shared y axis keeps the two regimes comparable
     for ax, eps, L in zip(axes[0, :2], (0.05, 0.01), "ab"):
@@ -643,7 +647,7 @@ def fig_balanced():
 # ── Fig. 4: unbalanced OT ───────────────────────────────────────────────────────────────────
 def fig_uot():
     sw = pd.DataFrame(load("e6_sweep.json"))
-    H, top, bot = 3.0, 0.89, 0.12
+    H, top, bot = 2.9, 0.89, 0.12
     side = (top - bot) * H / W                      # width of a square panel as long as the right block is tall
     fig = plt.figure(figsize=(W, H))
     ax = fig.add_axes([0.07, bot, side, top - bot])
@@ -675,7 +679,7 @@ def fig_uot():
     # (b) sweeps vs tau
     ax, eps = axes[1], 0.01
     d = sw[(sw["mode"] == "semi") & (sw.eps == eps)]
-    for s in ("Sinkhorn", "AA-Sinkhorn", "TI-Sinkhorn", "AA-TI-Sinkhorn"):
+    for s in ("Sinkhorn", "L-BFGS", "AA-Sinkhorn", "TI-Sinkhorn", "AA-TI-Sinkhorn"):
         g = d[d.solver == s].groupby("tau")
         lab, col, mk, ls = UOT[s]
         med, lo, hi, conv = g.iters.median(), g.iters.quantile(0.1), g.iters.quantile(0.9), g.converged.mean()
@@ -716,7 +720,8 @@ def fig_uot():
     # (d) speed-up of AA-TI over every baseline, all 224 runs
     ax = axes[3]
     p = sw.pivot_table(index=["instance", "eps", "tau", "mode"], columns="solver", values=["iters", "converged"])
-    base = [("Sinkhorn", "UOT\nSinkhorn"), ("AA-Sinkhorn", "Anderson,\nno TI"), ("TI-Sinkhorn", "TI-\nSinkhorn")]
+    base = [("Sinkhorn", "UOT\nSinkhorn"), ("L-BFGS", "L-BFGS\n(dual)"), ("AA-Sinkhorn", "Anderson,\nno TI"),
+            ("TI-Sinkhorn", "TI-\nSinkhorn")]
     for k, (b_, lab) in enumerate(base):
         r = (p["iters"][b_] / p["iters"]["AA-TI-Sinkhorn"]).to_numpy()
         hit = p["converged"][b_].to_numpy() < 0.5
@@ -734,16 +739,16 @@ def fig_uot():
     ax.axvline(1, color=MUTED, lw=0.7, ls="--")
     ax.set_xscale("log"); ax.set_xlim(0.6, 3000)
     ax.set_xticks([1, 10, 100, 1000], ["1", "10", "100", "1k"])
-    ax.set_yticks(range(3), [l for _, l in base], fontsize=SMALL)
-    ax.set_ylim(2.45, -0.7)
+    ax.set_yticks(range(len(base)), [l for _, l in base], fontsize=SMALL)
+    ax.set_ylim(len(base) - 0.55, -0.7)
     ax.tick_params(axis="y", length=0)
     ax.grid(axis="y", visible=False)
     ax.set_xlabel("speed-up of AA-TI (sweeps)")
     panel(ax, "e", f"AA-TI speed-up, {len(p)} runs")
     hs = [handle(lab, col, mk, ls, ms=6 if "ours" in lab else 4, lw=1.8 if "ours" in lab else 1.3)
           for lab, col, mk, ls in UOT.values()]
-    fig.legend(handles=hs, loc="lower center", bbox_to_anchor=(0.5, 0.945), ncol=4, handlelength=2.0,
-               columnspacing=1.6, handletextpad=0.5, borderaxespad=0)
+    fig.legend(handles=hs, loc="lower center", bbox_to_anchor=(0.5, 0.945), ncol=5, handlelength=2.0,
+               columnspacing=1.1, handletextpad=0.4, borderaxespad=0)
     save(fig, "fig_uot")
 
 
@@ -791,20 +796,20 @@ def fig_atlas():
                 path_effects=[mpl.patheffects.withStroke(linewidth=1.6, foreground="white")])
     n_lines = len(set(A["line"]))
     panel(ax, "a", f"Tahoe-100M: {n_lines} cell lines")
-    note(ax, 0.5, -0.02, f"{len(at):,} OT problems · all converged\nin {load('e7_timing.json')['total_time'] / 60:.0f} "
-         "GPU-minutes", ha="center", va="top")
+    note(ax, 0.5, -0.02, f"{len(at):,} OT problems · all converged\nin {load('e7_timing.json')['total_time']:.0f} "
+         "GPU-seconds", ha="center", va="top")
     # (b) throughput
     ax = fig.add_subplot(gs[1])
-    items = [("POT (CPU)", th["pot_cpu"], MUTED), ("UOT Sinkhorn", th["seq_plain"], BLUE),
+    items = [("POT (CPU)", th["pot_median"], MUTED), ("UOT Sinkhorn", th["seq_plain"], BLUE),
              ("TI-Sinkhorn", th["seq_ti"], AQUA), ("AA-TI (ours)", th["seq_aa_ti"], RED),
-             ("batched fp64", th["batched_f64"], "#f0a3a2"), ("batched fp32", th["batched_f32"], RED)]
+             ("batched TI", th["batched_f32"], AQUA), ("batched AA-TI", th["batched_aa_f32"], RED)]
     y = np.arange(len(items))[::-1]
     ms = np.array([v for _, v, _ in items]) * 1e3
     ax.barh(y, ms, color=[c for *_, c in items], height=0.64, lw=0)
     for yi, v in zip(y, ms):
         lab = f"{v:.0f} ms" if v >= 10 else f"{v:.1f} ms"
         if yi == 0:
-            lab += f" ({th['pot_cpu'] / th['batched_f32']:.0f}×)"
+            lab += f" ({th['seq_aa_ti'] / th['batched_aa_f32']:.0f}×)"
         ax.text(v * 1.18, yi, lab, va="center", fontsize=SMALL, color=RED if yi == 0 else INK2,
                 fontweight="bold" if yi == 0 else "normal")
     ax.set_yticks(y, [n for n, *_ in items], fontsize=SMALL)
@@ -854,7 +859,7 @@ def fig_atlas():
     ax.legend(loc="upper right", bbox_to_anchor=(1.02, 0.75), fontsize=SMALL, handlelength=0.9, borderaxespad=0,
               handletextpad=0.4, labelspacing=0.2)
     ax.set_yticks([0, 200, 400])
-    panel(ax, "d", "Why: Eq. (4)")
+    panel(ax, "d", "Why: Eq. (3)")
     save(fig, "fig_atlas")
 
 
@@ -886,7 +891,7 @@ def fig_cases():
     at = pd.read_parquet(RES / "e7_atlas.parquet")
     t, g = drug_table(at)
     e10 = load("e10_dose.json")
-    fig = plt.figure(figsize=(W, 3.92))
+    fig = plt.figure(figsize=(W, 3.75))
     outer = fig.add_gridspec(2, 1, height_ratios=[1.45, 1.65], hspace=0.36, left=0.0, right=1.0, top=0.955, bottom=0.09)
     top = outer[0].subgridspec(1, 3, width_ratios=[1.0, 2.25, 1.15], wspace=0.12)
     # (a) cell-cycle phase of the control cells
@@ -1037,13 +1042,14 @@ def fig_cases():
         ax.scatter(q.rs, q.eff, s=12, color=CLASS_COL[name], lw=0.4, edgecolor="white", zorder=3)
     lab = {"Homoharringtonine": ("HHT", -5, 0), "Harringtonine": ("", 0, 0), "Dinaciclib": ("Dinaciclib", 5, 0),
            "Bortezomib": ("Bortezomib", -5, 0), "Panobinostat": ("Panobinostat", 5, -4),
-           "Digitoxin": ("Digitoxin", 5, 3), "Sapanisertib": ("Sapanisertib", 0, 7), "Dabrafenib": ("Dabrafenib", -5, 0),
-           "Aspirin": ("Aspirin", 4, -7)}
+           "Digitoxin": ("Digitoxin", 5, 3), "Sapanisertib": ("Sapanisertib", -4, 8), "Dabrafenib": ("Dabrafenib", -5, 0),
+           "Aspirin": ("Aspirin", 6, 4)}
     for d_, (txt, dx, dy) in lab.items():
         if d_ in g.index and txt:
             x_, y_ = g.loc[d_, ["rs", "eff"]]
             ax.annotate(txt, (x_, y_), textcoords="offset points", xytext=(dx, dy), fontsize=5.6, color=INK2,
-                        ha="right" if dx < 0 else ("left" if dx > 0 else "center"), va="center")
+                        ha="right" if dx < 0 else ("left" if dx > 0 else "center"), va="center", zorder=5,
+                        path_effects=[mpl.patheffects.withStroke(linewidth=1.8, foreground="white")])
     ax.axvline(0, color=MUTED, lw=0.6, ls="--", zorder=0)
     ax.set_yscale("log")
     ax.set_yticks([1, 1.25, 1.5, 2], ["1", "1.25", "1.5", "2"])

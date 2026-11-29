@@ -10,6 +10,7 @@
     (per drug), and a shared UMAP of control cells from all 50 Tahoe-100M lines.
 Output: results/e9_visuals.json, results/e9_bio.json (python e9_visuals.py bio)
 """
+import json
 import math
 import sys
 
@@ -36,10 +37,8 @@ def bary(P, ey):
 
 
 def cells_and_umap():
-    sys.path.insert(0, "/filesdir/AI4Science/VirtCell/data/build")
-    from vcdata.api import PerturbData
-    obs = PerturbData("tahoe").obs
     X, xrows = I.control_cells("tahoe", LINE, n=N_CTRL, seed=0, return_rows=True)
+    cc = I.cellcycle(xrows)                           # released cache annotations
     cond = I.tahoe_conditions(LINE)
     top = cond[cond.dose == cond.dose.max()].set_index("drug")
     drugs = [CONCEPT] + CASES
@@ -47,8 +46,8 @@ def cells_and_umap():
     import umap
     emb = umap.UMAP(n_neighbors=30, min_dist=0.3, random_state=0).fit_transform(np.concatenate([X] + Ys))
     emb = (emb - emb.mean(0)) / emb.std(0)
-    cyc = np.maximum(obs.g2m_score.to_numpy()[xrows], obs.s_score.to_numpy()[xrows])
-    return X, Ys, drugs, top, emb, obs.phase.to_numpy()[xrows], cyc
+    cyc = np.maximum(cc.g2m_score.to_numpy(), cc.s_score.to_numpy())
+    return X, Ys, drugs, top, emb, cc.phase.to_numpy(), cyc
 
 
 def concept_and_cases(X, Ys, drugs, top, emb, phase, cyc):
@@ -111,13 +110,14 @@ def traces(tau=10.0, n_iter=400):
     for _ in range(n_iter):
         Tf, _g = T(f)
         err = float((Tf - f).abs().max())
+        res = float((Tf - f).max() - (Tf - f).min())       # osc residual of the VC-UOT safeguard
         rows.append(split(Tf))
         if err < 1e-13:
             break
-        if err > prev_err and prev_T is not None:
+        if res > (1 - 1e-3) * prev_err and prev_T is not None:
             Fs, Rs, f, prev_err = [], [], prev_T, math.inf
             continue
-        prev_err, prev_T = err, Tf
+        prev_err, prev_T = res, Tf
         Fs.append(Tf); Rs.append(Tf - f)
         if len(Rs) > 6:
             Fs.pop(0); Rs.pop(0)
@@ -206,4 +206,11 @@ def main():
 
 
 if __name__ == "__main__":
-    bio() if sys.argv[1:] == ["bio"] else main()
+    if sys.argv[1:] == ["bio"]:
+        bio()
+    elif sys.argv[1:] == ["traces"]:                      # recompute only the Fig. 3b traces
+        out = json.load(open(RESULTS / "e9_visuals.json"))
+        out["traces"] = traces()
+        save_json(out, "e9_visuals.json")
+    else:
+        main()

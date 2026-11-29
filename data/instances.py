@@ -110,3 +110,19 @@ def tahoe_conditions(line):
         rows.append({"condition_id": cid, "drug": d.drug.iat[0], "dose": float(d.dose.iat[0]),
                      "group_ids": d.index.tolist(), "rho": float(d.rho.mean()), "n_cells": int(d.n_cells.sum())})
     return pd.DataFrame(rows)
+
+
+@lru_cache(maxsize=1)
+def _cellcycle_table():
+    df = pd.read_parquet(CACHE / "tahoe" / "cellcycle.parquet")
+    return df.store_row.to_numpy(), df
+
+
+def cellcycle(rows):
+    """Cell-cycle annotations of Tahoe-100M cells by store row (from ``control_cells(...,
+    return_rows=True)``): a DataFrame with g2m_score, s_score, phase, read from the released
+    cache file cellcycle.parquet (written by export_obs.py)."""
+    keys, df = _cellcycle_table()
+    pos = np.searchsorted(keys, rows)
+    assert (keys[pos] == rows).all(), "store rows missing from cellcycle.parquet"
+    return df.iloc[pos].reset_index(drop=True)

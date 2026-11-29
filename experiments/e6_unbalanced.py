@@ -1,6 +1,6 @@
 """E6 - mass-aware (viability-constrained) unbalanced OT.
 
-(a) solver sweep: plain scaling / TI / AA / AA-TI for symmetric (tau, tau) and semi-relaxed
+(a) solver sweep: plain scaling / TI / AA / AA-TI / L-BFGS (dual) for symmetric (tau, tau) and semi-relaxed
     (tau, inf) UOT over tau in {0.1 ... 100}, eps in {0.05, 0.01}, 8 random sci-Plex3 instances;
     plain-Sinkhorn iterations vs. the translation-mode prediction log(e0/tol) / -log(lam_a lam_b);
 (b) mass: symmetric UOT transports ~ sqrt(rho) mass, not the measured viability rho; the
@@ -10,6 +10,7 @@
 Output: results/e6_sweep.json, e6_mass.json, e6_biology.json
 """
 import argparse
+import json
 import math
 import sys
 
@@ -18,15 +19,30 @@ import pandas as pd
 import torch
 from scipy.stats import spearmanr
 
-from common import DEV, I, O, random_sciplex_instances, save_json, warmup
+from common import DEV, RESULTS, I, O, random_sciplex_instances, save_json, warmup
+
+
+def load_json(name):
+    return json.load(open(RESULTS / name))
 
 INF = math.inf
 TAUS = (0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0)
 
 
-def sweep():
+SWEEP_SOLVERS = (("Sinkhorn", O.uot_sinkhorn, {}), ("TI-Sinkhorn", O.ti_sinkhorn, {}),
+                 ("AA-Sinkhorn", O.aa_uot, {"translate": False}), ("AA-TI-Sinkhorn", O.aa_uot, {}),
+                 ("L-BFGS", O.lbfgs_uot, {}))
+EXTRA_SOLVERS = {"lbfgs": (("L-BFGS", O.lbfgs_uot, {}),),
+                 "aa": (("TI-Sinkhorn", O.ti_sinkhorn, {}), ("AA-Sinkhorn", O.aa_uot, {"translate": False}),
+                        ("AA-TI-Sinkhorn", O.aa_uot, {}))}   # TI re-timed next to AA-TI, same load
+
+
+def sweep(extra=None, shard=0, nshards=1):
+    """extra='lbfgs' / 'aa' reruns only those solvers, sharded by instance, into
+    e6_sweep_<extra>_<shard>.json; merge_sweep() folds them into e6_sweep.json."""
     rows = []
-    insts = random_sciplex_instances(8, seed=2)
+    insts = random_sciplex_instances(8, seed=2)[shard::nshards]
+    solvers = EXTRA_SOLVERS[extra] if extra else SWEEP_SOLVERS
     for iname, prob in insts:
         line, drug, rep = iname.split("|")
         path = next(p for p in I.sciplex_dose_paths(line) if p["drug"] == drug and p["replicate"] == rep)
@@ -34,9 +50,7 @@ def sweep():
         for eps in (0.05, 0.01):
             for tau in TAUS:
                 for mode, tt in (("symmetric", (tau, tau)), ("semi", (tau, INF))):
-                    for name, fn, kw in (("Sinkhorn", O.uot_sinkhorn, {}), ("TI-Sinkhorn", O.ti_sinkhorn, {}),
-                                         ("AA-Sinkhorn", O.aa_uot, {"translate": False}),
-                                         ("AA-TI-Sinkhorn", O.aa_uot, {})):
+                    for name, fn, kw in solvers:
                         with O.time_limit(30):
                             r = fn(pu, eps, tt, tol=1e-8, max_iter=500_000, **kw)
                         lam = (tau / (tau + eps)) * (tau / (tau + eps) if mode == "symmetric" else 1.0)
@@ -46,7 +60,21 @@ def sweep():
                                      "mass": r.extra["mass"], "dual": r.extra["dual"], "rho": path["rho"][3],
                                      "pred_iters": math.log(e0 / 1e-8) / -math.log(lam)})
             print(iname, eps, flush=True)
-        save_json(rows, "e6_sweep.json")
+        save_json(rows, f"e6_sweep_{extra}_{shard}.json" if extra else "e6_sweep.json")
+
+
+def merge_sweep():
+    """Replace the rows of re-run solvers in e6_sweep.json by the sharded e6_sweep_<part>_*.json."""
+    rows = load_json("e6_sweep.json")
+    for part in EXTRA_SOLVERS:
+        files = sorted(RESULTS.glob(f"e6_sweep_{part}_*.json"))
+        if not files:
+            continue
+        new = [r for f in files for r in json.load(open(f))]
+        names = {r["solver"] for r in new}
+        rows = [r for r in rows if r["solver"] not in names] + new
+        print(part, len(new), "rows", sorted(names))
+    save_json(rows, "e6_sweep.json")
 
 
 def mass():
@@ -68,16 +96,11 @@ def mass():
 
 
 def biology(lines):
-    sys.path.insert(0, I.__file__.rsplit("/", 1)[0])
-    sys.path.insert(0, "/filesdir/AI4Science/VirtCell/data/build")
-    from vcdata.api import PerturbData
-    obs = PerturbData("tahoe").obs[["g2m_score", "s_score", "phase"]]
     rows = []
     for line in lines:
         X, xrows = I.control_cells("tahoe", line, n=1024, seed=0, return_rows=True)
-        ph = obs.phase.to_numpy()[xrows]
-        g2m = obs.g2m_score.to_numpy()[xrows]
-        sph = obs.s_score.to_numpy()[xrows]
+        cc = I.cellcycle(xrows)                       # released cache annotations
+        ph, g2m, sph = cc.phase.to_numpy(), cc.g2m_score.to_numpy(), cc.s_score.to_numpy()
         cond = I.tahoe_conditions(line)
         cond = cond[cond.dose == cond.dose.max()]
         for _, c in cond.iterrows():
@@ -98,7 +121,9 @@ def biology(lines):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--part", default="all", choices=["sweep", "mass", "biology", "all"])
+    ap.add_argument("--part", default="all", choices=["sweep", "sweep_lbfgs", "sweep_aa", "merge", "mass", "biology", "all"])
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--nshards", type=int, default=1)
     ap.add_argument("--lines", nargs="*", default=["CVCL_0023", "CVCL_0480", "CVCL_0366", "CVCL_0069", "CVCL_1098", "CVCL_0334"])
     a = ap.parse_args()
     warmup()
@@ -108,6 +133,10 @@ def main():
         biology(a.lines)
     if a.part in ("sweep", "all"):
         sweep()
+    if a.part in ("sweep_lbfgs", "sweep_aa"):
+        sweep(extra=a.part.split("_")[1], shard=a.shard, nshards=a.nshards)
+    if a.part == "merge":
+        merge_sweep()
 
 
 if __name__ == "__main__":

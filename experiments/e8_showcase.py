@@ -18,11 +18,8 @@ N_CTRL, N_TRT, N_DRUGS = 600, 200, 8
 
 
 def main():
-    sys.path.insert(0, "/filesdir/AI4Science/VirtCell/data/build")
-    from vcdata.api import PerturbData
-    obs = PerturbData("tahoe").obs
     X, xrows = I.control_cells("tahoe", LINE, n=N_CTRL, seed=0, return_rows=True)
-    phase = obs.phase.to_numpy()[xrows]
+    phase = I.cellcycle(xrows).phase.to_numpy()
     cond = I.tahoe_conditions(LINE)
     top = cond[(cond.dose == cond.dose.max()) & (cond.n_cells >= 60)].copy()
     # drugs spanning the viability range, plus two well-known cytotoxic classes when present
