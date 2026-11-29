@@ -14,7 +14,7 @@ if [ "${1:-all}" != "sciplex3" ]; then
 fi
 curl -fsSL -o SHA256SUMS "$URL/SHA256SUMS"
 for f in "${files[@]}"; do
-  [ -f "$f" ] || curl -fL --retry 5 -o "$f" "$URL/$f"
+  [ -f "$f" ] || curl -fL --retry 5 --progress-bar -o "$f" "$URL/$f"
   grep " $f\$" SHA256SUMS | sha256sum -c -
   tar xf "$f" && rm "$f"
 done
