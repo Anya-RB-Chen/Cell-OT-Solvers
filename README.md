@@ -4,17 +4,19 @@
 
 **Viability-constrained unbalanced optimal transport and fast Sinkhorn solvers for single-cell perturbation atlases**
 
-[![Demo](https://img.shields.io/badge/demo-live%20in%20browser-1baf7a?style=flat-square)](https://anya-rb-chen.github.io/Cell-OT-Solvers/)
+<a href="https://anya-rb-chen.github.io/Cell-OT-Solvers/"><img src="https://img.shields.io/badge/%E2%96%B6%20%20OPEN%20THE%20LIVE%20DEMO-runs%20in%20your%20browser-e34948?style=for-the-badge" alt="Open the live demo" height="38"></a>
+
 [![Data](https://img.shields.io/badge/data-release%20v1-2a78d6?style=flat-square)](https://github.com/Anya-RB-Chen/Cell-OT-Solvers/releases/tag/data-v1)
 ![Python](https://img.shields.io/badge/python-3.11-3776ab?style=flat-square&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.7-ee4c2c?style=flat-square&logo=pytorch&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-10%20passed-1baf7a?style=flat-square)
 [![License](https://img.shields.io/badge/license-MIT-8a8985?style=flat-square)](LICENSE)
 
-<img src="figures/readme_race.gif" width="92%" alt="UOT Sinkhorn crawls down a flat valley of the dual; AA-TI converges in 22 sweeps">
+<a href="https://anya-rb-chen.github.io/Cell-OT-Solvers/"><img src="figures/readme_race.gif" width="92%" alt="UOT Sinkhorn crawls down a flat valley of the dual; AA-TI converges in 22 sweeps"></a>
 
 <sub>Left: the dual of unbalanced OT has a flat valley that Sinkhorn crawls along. TI-Sinkhorn jumps along it in one step.
-Right: on real cells, our <b>AA-TI</b> converges in 22 sweeps, while plain Sinkhorn has barely moved.</sub>
+Right: on real cells, our <b>AA-TI</b> converges in 22 sweeps, while plain Sinkhorn has barely moved.<br>
+▶ <a href="https://anya-rb-chen.github.io/Cell-OT-Solvers/"><b>Play with it yourself in the live demo</b></a></sub>
 
 </div>
 
@@ -30,6 +32,20 @@ A single-cell drug screen sequences **control** cells and **treated** cells, nev
 <td align="center" width="25%"><h2>20 s</h2>for all 55,349 Tahoe-100M<br>problems on one GPU</td>
 </tr>
 </table>
+
+## 🎮 Interactive demo: [anya-rb-chen.github.io/Cell-OT-Solvers](https://anya-rb-chen.github.io/Cell-OT-Solvers/)
+
+<p align="center"><a href="https://anya-rb-chen.github.io/Cell-OT-Solvers/"><img src="figures/demo_preview.png" width="95%" alt="Live demo: who survives the drug, Sinkhorn vs. AA-TI on the dual, survival under each dose"></a></p>
+
+No install, nothing to download: every solver runs live in your browser on real Tahoe-100M cells.
+
+| | Try this |
+|---|---|
+| ⚖️ **Who survives?** | Switch between balanced OT, symmetric UOT and VC-UOT and watch which cells die and how much mass moves. |
+| 🏔️ **The dual valley** | Drag the marginal penalty τ: Sinkhorn's staircase grows to tens of thousands of steps, TI-Sinkhorn still takes one. |
+| 🏁 **Solver race** | Sinkhorn, TI-Sinkhorn and AA-TI race on the same problem, against the sweep count Prop. 2 predicts. |
+| 🧬 **Drug mechanisms** | Step through doses of six drugs, and explore all 379 Tahoe-100M drugs on one map. |
+| ✋ **Sandbox** | Drag two point clouds around and watch the transport plan and survival scores update every sweep. |
 
 ## 💡 The idea in one picture
 
@@ -53,7 +69,7 @@ flowchart LR
     style D fill:#fde3e2,stroke:#e34948
 ```
 
-| | What | Where in the paper |
+| | What | See |
 |---|---|---|
 | **Formulation** | Semi-relaxed UOT whose target mass is the measured viability ρ. Symmetric KL-UOT provably transports ρ^((τ+ε)/(2τ+ε)) ≈ √ρ at best. | Prop. 1, Fig. 1 |
 | **Theory** | UOT Sinkhorn shrinks a dual translation by exactly λ_a λ_b per sweep, so it needs Θ(τ/ε) sweeps, twice as many for VC-UOT. | Prop. 2, Fig. 3 |
@@ -121,14 +137,14 @@ X, Y, la, lb = BT.pad_batch([X] * B, Ys, wb=rhos)          # padded (B, n, d), (
 f, g, iters, err, _ = BT.aa_sinkhorn_batched(BT.cost(X, Y), la, lb, 0.05, tau=(1.0, math.inf), tol=1e-5)
 ```
 
-## 🔁 Reproduce the paper
+## 🔁 Reproduce every figure
 
 Three commands. No raw data needed: the pre-computed embeddings are in the [data release](https://github.com/Anya-RB-Chen/Cell-OT-Solvers/releases/tag/data-v1).
 
 ```bash
 bash download_cache.sh                    # 3.7 GB of PCA-50 embeddings -> data/cache  (sciplex3 only: 156 MB)
 JOBS=40 bash experiments/run_all.sh       # E1-E10 -> results/   (CPU jobs in parallel, E4/E7 on a GPU)
-python experiments/make_figures.py        # every figure of the paper -> figures/
+python experiments/make_figures.py        # every figure -> figures/
 ```
 
 | figure | script | output |
@@ -156,11 +172,10 @@ data/          instances.py (OT problems from the cache) · build_embeddings.py 
 experiments/   e1 … e10, run_all.sh, make_figures.py, make_readme_gif.py
 tests/         solver agreement and Props. 1-3
 results/       outputs of every experiment (JSON / parquet)
-figures/       figures of the paper (PDF + PNG)
+figures/       all figures (PDF + PNG)
 docs/          the interactive demo (GitHub Pages)
 ```
 
 ## 📚 Data
 
 Embeddings are derived from **sci-Plex3** (Srivatsan et al., *Science* 2020) and **Tahoe-100M** (Zhang et al., *bioRxiv* 2025). Please cite the original datasets and follow their licences.
-

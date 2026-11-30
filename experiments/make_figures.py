@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import glob
 import json
+import os
 import re
 import shutil
 import sys
@@ -18,7 +19,7 @@ from matplotlib.lines import Line2D
 ROOT = Path(__file__).resolve().parents[1]
 RES, FIG = ROOT / "results", ROOT / "figures"
 META = ROOT / "data" / "meta" / "metadata" / "drug_metadata.parquet"   # Tahoe-100M drug annotations (MoA)
-PAPER = ROOT.parent / "paper" / "figures"
+PAPER = Path(os.environ["PAPER_FIGS"]) if os.environ.get("PAPER_FIGS") else None   # optional: also copy PDFs here
 FIG.mkdir(exist_ok=True)
 
 # ── style: one fixed colour + marker per solver across every figure (colour follows the entity) ──
@@ -80,7 +81,7 @@ def save(fig, name, tight=True):
         fig.set_size_inches(fig.get_figwidth() * (W - 0.04) / bb.width, fig.get_figheight(), forward=True)
     fig.savefig(FIG / f"{name}.pdf", **kw)
     fig.savefig(FIG / f"{name}.png", dpi=220, **kw)
-    if PAPER.parent.exists():
+    if PAPER is not None and PAPER.parent.exists():
         PAPER.mkdir(exist_ok=True)
         shutil.copy(FIG / f"{name}.pdf", PAPER / f"{name}.pdf")
     plt.close(fig)
